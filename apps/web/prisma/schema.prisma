@@ -67,6 +67,7 @@ model Drink {
   sort       Int
 
   orderItems OrderItem[]
+  reviews    Review[]
 
   @@unique([brand, slug])
   @@index([brand, sort])
@@ -82,8 +83,16 @@ model Order {
   payment          PaymentStatus @default(PENDING)
   paymentAuthority String?
   idempotencyKey   String?       @unique
+  // Phase 3: the signed-in customer this order belongs to, attached
+  // server-side from the session at creation (never from the request
+  // body). Null for guest orders; SetNull keeps the order when a
+  // customer record is ever removed.
+  customerId       String?
+  customer         Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
+
+  @@index([customerId])
 }
 
 model OrderItem {
@@ -121,4 +130,43 @@ model ContactMessage {
   contact   String // email or phone, as the visitor typed it
   message   String
   createdAt DateTime @default(now())
+}
+
+// Phase 3: customer accounts (phone + OTP sign-in), their OTP
+// challenges, and verified-purchase product reviews.
+
+model Customer {
+  id        String   @id @default(cuid())
+  phone     String   @unique // canonical Iranian mobile (Latin digits)
+  name      String?
+  orders    Order[]
+  reviews   Review[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model OtpChallenge {
+  id        String   @id @default(cuid())
+  phone     String
+  // SHA-256 hash of the 6-digit code — the plain code is never stored.
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([phone])
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  drinkId    String
+  drink      Drink    @relation(fields: [drinkId], references: [id])
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  rating     Int // 1–5, validated at the API boundary
+  body       String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([drinkId, customerId])
 }

@@ -10,6 +10,7 @@ import { Link } from "@/i18n/navigation";
 import { bagCount, useBag } from "@/stores/bag";
 import { useBrand } from "@/stores/brand";
 import { useMotion } from "@/stores/motion";
+import { AccountLink } from "./account/AccountLink";
 import { BrandToggle } from "./BrandToggle";
 import { FlavorControls } from "./FlavorControls";
 import { LocaleSwitcher } from "./LocaleSwitcher";
@@ -172,6 +173,9 @@ export function SiteHeader() {
                   >
                     {tNav(SHOP_LINK.labelKey)}
                   </Link>
+                </li>
+                <li>
+                  <AccountLink />
                 </li>
               </ul>
               <div className="flex items-center gap-2">

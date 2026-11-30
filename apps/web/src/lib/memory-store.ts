@@ -17,12 +17,16 @@ import { ALL_DRINKS } from "@/data/flavours";
 import type {
   AdminCounts,
   ContactDTO,
+  CustomerDTO,
   DrinkDTO,
   NewsletterDTO,
   OrderDTO,
   OrderStatus,
+  OtpChallengeDTO,
   ReservationDTO,
   ReservationStatus,
+  ReviewAggregate,
+  ReviewDTO,
 } from "./types";
 import { ORDER_STATUSES } from "./types";
 
@@ -66,6 +70,11 @@ interface MemoryState {
   reservations: Map<string, ReservationDTO>;
   subscribers: Map<string, NewsletterDTO>;
   contacts: ContactDTO[];
+  customers: Map<string, CustomerDTO>;
+  customersByPhone: Map<string, string>;
+  otpChallenges: OtpChallengeDTO[];
+  /** Keyed `${drinkId}:${customerId}` — one review per customer per drink. */
+  reviews: Map<string, ReviewDTO>;
 }
 
 const globalForMemoryStore = globalThis as unknown as { elaMemoryState?: MemoryState };
@@ -75,9 +84,14 @@ globalForMemoryStore.elaMemoryState ??= {
   reservations: new Map<string, ReservationDTO>(),
   subscribers: new Map<string, NewsletterDTO>(),
   contacts: [],
+  customers: new Map<string, CustomerDTO>(),
+  customersByPhone: new Map<string, string>(),
+  otpChallenges: [],
+  reviews: new Map<string, ReviewDTO>(),
 };
-const { orders, idempotencyKeys, reservations, subscribers, contacts } =
-  globalForMemoryStore.elaMemoryState;
+const state = globalForMemoryStore.elaMemoryState;
+const { orders, idempotencyKeys, reservations, subscribers, contacts } = state;
+const { customers, customersByPhone, otpChallenges, reviews } = state;
 
 /** Test-only: wipe all in-memory state. */
 export function resetMemoryStore(): void {
@@ -86,6 +100,10 @@ export function resetMemoryStore(): void {
   reservations.clear();
   subscribers.clear();
   contacts.length = 0;
+  customers.clear();
+  customersByPhone.clear();
+  otpChallenges.length = 0;
+  reviews.clear();
 }
 
 export const memoryStore = {
@@ -190,6 +208,141 @@ export const memoryStore = {
     const updated: ReservationDTO = { ...reservation, status };
     reservations.set(id, updated);
     return updated;
+  },
+
+  // --- Customer accounts, OTP and reviews (Phase 3). ---
+
+  upsertCustomerByPhone: (phone: string): CustomerDTO => {
+    const existingId = customersByPhone.get(phone);
+    if (existingId) {
+      const existing = customers.get(existingId);
+      if (existing) return existing;
+    }
+    const now = new Date().toISOString();
+    const customer: CustomerDTO = {
+      id: createId(),
+      phone,
+      name: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    customers.set(customer.id, customer);
+    customersByPhone.set(phone, customer.id);
+    return customer;
+  },
+
+  getCustomerById: (id: string): CustomerDTO | null => customers.get(id) ?? null,
+
+  getCustomerByPhone: (phone: string): CustomerDTO | null => {
+    const id = customersByPhone.get(phone);
+    return id ? (customers.get(id) ?? null) : null;
+  },
+
+  updateCustomerName: (id: string, name: string): CustomerDTO | null => {
+    const customer = customers.get(id);
+    if (!customer) return null;
+    const updated: CustomerDTO = { ...customer, name, updatedAt: new Date().toISOString() };
+    customers.set(id, updated);
+    return updated;
+  },
+
+  createOtpChallenge: (challenge: OtpChallengeDTO): OtpChallengeDTO => {
+    otpChallenges.push(challenge);
+    return challenge;
+  },
+
+  /** The newest challenge for the phone that has not yet expired. */
+  getLatestOtpChallenge: (phone: string): OtpChallengeDTO | null => {
+    const now = Date.now();
+    for (let i = otpChallenges.length - 1; i >= 0; i--) {
+      const challenge = otpChallenges[i];
+      if (challenge && challenge.phone === phone && Date.parse(challenge.expiresAt) > now) {
+        return challenge;
+      }
+    }
+    return null;
+  },
+
+  bumpOtpAttempts: (id: string): OtpChallengeDTO | null => {
+    const challenge = otpChallenges.find((c) => c.id === id);
+    if (!challenge) return null;
+    challenge.attempts += 1;
+    return challenge;
+  },
+
+  deleteOtpChallenges: (phone: string): void => {
+    for (let i = otpChallenges.length - 1; i >= 0; i--) {
+      if (otpChallenges[i]?.phone === phone) otpChallenges.splice(i, 1);
+    }
+  },
+
+  listOrdersByCustomer: (customerId: string, limit: number): OrderDTO[] =>
+    [...orders.values()]
+      .filter((order) => order.customerId === customerId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, limit),
+
+  createOrUpdateReview: (input: {
+    drinkId: string;
+    customerId: string;
+    rating: number;
+    body: string | null;
+  }): ReviewDTO => {
+    const key = `${input.drinkId}:${input.customerId}`;
+    const now = new Date().toISOString();
+    const customer = customers.get(input.customerId);
+    const existing = reviews.get(key);
+    const review: ReviewDTO = existing
+      ? { ...existing, rating: input.rating, body: input.body, updatedAt: now }
+      : {
+          id: createId(),
+          drinkId: input.drinkId,
+          customerId: input.customerId,
+          customerName: customer?.name ?? null,
+          rating: input.rating,
+          body: input.body,
+          createdAt: now,
+          updatedAt: now,
+        };
+    // Keep the denormalised display name fresh on edits too.
+    review.customerName = customer?.name ?? null;
+    reviews.set(key, review);
+    return review;
+  },
+
+  getCustomerReview: (customerId: string, drinkId: string): ReviewDTO | null => {
+    const review = reviews.get(`${drinkId}:${customerId}`);
+    if (!review) return null;
+    return { ...review, customerName: customers.get(customerId)?.name ?? null };
+  },
+
+  listReviewsByDrink: (drinkId: string, limit: number): ReviewDTO[] =>
+    [...reviews.values()]
+      .filter((review) => review.drinkId === drinkId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, limit)
+      .map((review) => ({
+        ...review,
+        customerName: customers.get(review.customerId)?.name ?? null,
+      })),
+
+  reviewAggregate: (drinkId: string): ReviewAggregate => {
+    let sum = 0;
+    let count = 0;
+    for (const review of reviews.values()) {
+      if (review.drinkId !== drinkId) continue;
+      sum += review.rating;
+      count += 1;
+    }
+    return { average: count === 0 ? 0 : sum / count, count };
+  },
+
+  customerHasPurchasedDrink: (customerId: string, drinkId: string): boolean => {
+    for (const order of orders.values()) {
+      if (order.customerId !== customerId || order.payment !== "PAID") continue;
+      if (order.items.some((item) => item.drinkId === drinkId)) return true;
+    }
+    return false;
   },
 
   adminCounts: (): AdminCounts => {

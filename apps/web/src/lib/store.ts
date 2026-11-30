@@ -18,13 +18,17 @@ import type {
   AdminCounts,
   Brand,
   ContactDTO,
+  CustomerDTO,
   DrinkDTO,
   NewsletterDTO,
   OrderDTO,
   OrderStatus,
+  OtpChallengeDTO,
   PaymentStatus,
   ReservationDTO,
   ReservationStatus,
+  ReviewAggregate,
+  ReviewDTO,
 } from "./types";
 import { ORDER_STATUSES } from "./types";
 
@@ -73,6 +77,7 @@ function toOrderDTO(order: PrismaOrderWithItems): OrderDTO {
     })),
     customerName: order.customerName,
     phone: order.phone,
+    customerId: order.customerId,
     totalToman: order.totalToman,
     payment: order.payment,
     paymentAuthority: order.paymentAuthority,
@@ -97,6 +102,11 @@ export interface CreateOrderInput {
   items: { drinkId: string; qty: number; options?: DrinkOptions }[];
   customerName: string;
   phone: string;
+  /**
+   * Phase 3: the signed-in customer, resolved by the route from the
+   * session cookie — never accepted from the request body.
+   */
+  customerId?: string | null;
 }
 
 export async function getOrderByIdempotencyKey(key: string): Promise<OrderDTO | null> {
@@ -143,6 +153,7 @@ export async function createOrder(
       items: pricedItems.map((item) => ({ id: createId(), ...item })),
       customerName: input.customerName,
       phone: input.phone,
+      customerId: input.customerId ?? null,
       totalToman,
       payment: "PENDING",
       paymentAuthority: null,
@@ -157,6 +168,7 @@ export async function createOrder(
       customerName: input.customerName,
       phone: input.phone,
       totalToman,
+      customerId: input.customerId ?? undefined,
       idempotencyKey: idempotencyKey ?? undefined,
       items: { create: pricedItems },
     },
@@ -388,6 +400,239 @@ export async function adminCounts(): Promise<AdminCounts> {
     messages,
     subscribers,
   };
+}
+
+/**
+ * Customer accounts, OTP challenges and reviews (Phase 3). Same
+ * two-backend contract as everything above: Prisma when DATABASE_URL
+ * is set, the in-memory fallback otherwise.
+ */
+function toCustomerDTO(customer: {
+  id: string;
+  phone: string;
+  name: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}): CustomerDTO {
+  return {
+    id: customer.id,
+    phone: customer.phone,
+    name: customer.name,
+    createdAt: customer.createdAt.toISOString(),
+    updatedAt: customer.updatedAt.toISOString(),
+  };
+}
+
+export async function upsertCustomerByPhone(phone: string): Promise<CustomerDTO> {
+  if (!hasDatabase()) return memoryStore.upsertCustomerByPhone(phone);
+  const prisma = getPrisma();
+  const existing = await prisma.customer.findUnique({ where: { phone } });
+  if (existing) return toCustomerDTO(existing);
+  const created = await prisma.customer.create({ data: { phone } });
+  return toCustomerDTO(created);
+}
+
+export async function getCustomerById(id: string): Promise<CustomerDTO | null> {
+  if (!hasDatabase()) return memoryStore.getCustomerById(id);
+  const customer = await getPrisma().customer.findUnique({ where: { id } });
+  return customer ? toCustomerDTO(customer) : null;
+}
+
+export async function getCustomerByPhone(phone: string): Promise<CustomerDTO | null> {
+  if (!hasDatabase()) return memoryStore.getCustomerByPhone(phone);
+  const customer = await getPrisma().customer.findUnique({ where: { phone } });
+  return customer ? toCustomerDTO(customer) : null;
+}
+
+export async function updateCustomerName(id: string, name: string): Promise<CustomerDTO | null> {
+  if (!hasDatabase()) return memoryStore.updateCustomerName(id, name);
+  try {
+    const updated = await getPrisma().customer.update({ where: { id }, data: { name } });
+    return toCustomerDTO(updated);
+  } catch {
+    return null;
+  }
+}
+
+export async function createOtpChallenge(input: {
+  phone: string;
+  codeHash: string;
+  expiresAt: Date;
+}): Promise<OtpChallengeDTO> {
+  if (!hasDatabase()) {
+    return memoryStore.createOtpChallenge({
+      id: createId(),
+      phone: input.phone,
+      codeHash: input.codeHash,
+      expiresAt: input.expiresAt.toISOString(),
+      attempts: 0,
+      createdAt: new Date().toISOString(),
+    });
+  }
+  const created = await getPrisma().otpChallenge.create({
+    data: { phone: input.phone, codeHash: input.codeHash, expiresAt: input.expiresAt },
+  });
+  return {
+    id: created.id,
+    phone: created.phone,
+    codeHash: created.codeHash,
+    expiresAt: created.expiresAt.toISOString(),
+    attempts: created.attempts,
+    createdAt: created.createdAt.toISOString(),
+  };
+}
+
+/** The newest challenge for the phone that has not yet expired. */
+export async function getLatestOtpChallenge(phone: string): Promise<OtpChallengeDTO | null> {
+  if (!hasDatabase()) return memoryStore.getLatestOtpChallenge(phone);
+  const challenge = await getPrisma().otpChallenge.findFirst({
+    where: { phone, expiresAt: { gt: new Date() } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  });
+  if (!challenge) return null;
+  return {
+    id: challenge.id,
+    phone: challenge.phone,
+    codeHash: challenge.codeHash,
+    expiresAt: challenge.expiresAt.toISOString(),
+    attempts: challenge.attempts,
+    createdAt: challenge.createdAt.toISOString(),
+  };
+}
+
+export async function bumpOtpAttempts(id: string): Promise<OtpChallengeDTO | null> {
+  if (!hasDatabase()) return memoryStore.bumpOtpAttempts(id);
+  try {
+    const updated = await getPrisma().otpChallenge.update({
+      where: { id },
+      data: { attempts: { increment: 1 } },
+    });
+    return {
+      id: updated.id,
+      phone: updated.phone,
+      codeHash: updated.codeHash,
+      expiresAt: updated.expiresAt.toISOString(),
+      attempts: updated.attempts,
+      createdAt: updated.createdAt.toISOString(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function deleteOtpChallenges(phone: string): Promise<void> {
+  if (!hasDatabase()) {
+    memoryStore.deleteOtpChallenges(phone);
+    return;
+  }
+  await getPrisma().otpChallenge.deleteMany({ where: { phone } });
+}
+
+/** The signed-in customer's own order history, newest first. */
+export async function listOrdersByCustomer(
+  customerId: string,
+  limit = 50,
+): Promise<OrderDTO[]> {
+  if (!hasDatabase()) return memoryStore.listOrdersByCustomer(customerId, limit);
+  const rows = await getPrisma().order.findMany({
+    where: { customerId },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: limit,
+    include: { items: true },
+  });
+  return rows.map(toOrderDTO);
+}
+
+type PrismaReviewWithCustomer = {
+  id: string;
+  drinkId: string;
+  customerId: string;
+  rating: number;
+  body: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  customer: { name: string | null };
+};
+
+function toReviewDTO(review: PrismaReviewWithCustomer): ReviewDTO {
+  return {
+    id: review.id,
+    drinkId: review.drinkId,
+    customerId: review.customerId,
+    customerName: review.customer.name,
+    rating: review.rating,
+    body: review.body,
+    createdAt: review.createdAt.toISOString(),
+    updatedAt: review.updatedAt.toISOString(),
+  };
+}
+
+/** One review per customer per drink: a second submit edits the first. */
+export async function createOrUpdateReview(input: {
+  drinkId: string;
+  customerId: string;
+  rating: number;
+  body: string | null;
+}): Promise<ReviewDTO> {
+  if (!hasDatabase()) return memoryStore.createOrUpdateReview(input);
+  const saved = await getPrisma().review.upsert({
+    where: { drinkId_customerId: { drinkId: input.drinkId, customerId: input.customerId } },
+    create: input,
+    update: { rating: input.rating, body: input.body },
+    include: { customer: { select: { name: true } } },
+  });
+  return toReviewDTO(saved);
+}
+
+/** The customer's own review of a drink, if they have written one. */
+export async function getCustomerReview(
+  customerId: string,
+  drinkId: string,
+): Promise<ReviewDTO | null> {
+  if (!hasDatabase()) return memoryStore.getCustomerReview(customerId, drinkId);
+  const review = await getPrisma().review.findUnique({
+    where: { drinkId_customerId: { drinkId, customerId } },
+    include: { customer: { select: { name: true } } },
+  });
+  return review ? toReviewDTO(review) : null;
+}
+
+export async function listReviewsByDrink(drinkId: string, limit = 20): Promise<ReviewDTO[]> {
+  if (!hasDatabase()) return memoryStore.listReviewsByDrink(drinkId, limit);
+  const rows = await getPrisma().review.findMany({
+    where: { drinkId },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: limit,
+    include: { customer: { select: { name: true } } },
+  });
+  return rows.map(toReviewDTO);
+}
+
+export async function reviewAggregate(drinkId: string): Promise<ReviewAggregate> {
+  if (!hasDatabase()) return memoryStore.reviewAggregate(drinkId);
+  const result = await getPrisma().review.aggregate({
+    where: { drinkId },
+    _avg: { rating: true },
+    _count: { rating: true },
+  });
+  return { average: result._avg.rating ?? 0, count: result._count.rating };
+}
+
+/**
+ * Review eligibility: the customer has at least one PAID order
+ * containing the drink. Payment is the gate — an unpaid, cancelled
+ * or merely-placed order never unlocks a review.
+ */
+export async function customerHasPurchasedDrink(
+  customerId: string,
+  drinkId: string,
+): Promise<boolean> {
+  if (!hasDatabase()) return memoryStore.customerHasPurchasedDrink(customerId, drinkId);
+  const order = await getPrisma().order.findFirst({
+    where: { customerId, payment: "PAID", items: { some: { drinkId } } },
+    select: { id: true },
+  });
+  return order !== null;
 }
 
 export type { Brand, DrinkDTO, NewsletterDTO, OrderDTO, ReservationDTO };

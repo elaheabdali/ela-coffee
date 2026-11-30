@@ -70,7 +70,7 @@ pnpm install            # install (frozen lockfile)
 pnpm dev                # dev server → http://localhost:3000/fa
 pnpm typecheck          # tsc --noEmit in every package
 pnpm lint               # ESLint across the repo
-pnpm test               # Vitest (run once) — 349 tests in 39 files
+pnpm test               # Vitest (run once) — 371 tests in 41 files
 pnpm test:watch         # Vitest in watch mode
 pnpm build              # production build
 pnpm format             # Prettier --write
@@ -125,6 +125,17 @@ variables live in the Vercel dashboard (never in git): see
 > customer's live tracker via the existing SSE stream, and inbox
 > pages for reservations (status editable), contact messages and
 > newsletter subscribers.
+
+> **Customer accounts + verified reviews** (Phase 3 pass,
+> 2026-11-30): phone + OTP sign-in (codes stored SHA-256-hashed,
+> 5-minute expiry, attempt burn, rate limits; SMS delivery is a stub
+> behind `SMS_API_KEY`, and `DEMO_OTP=true` surfaces the code in the
+> UI for review), a 30-day HMAC session whose key is domain-separated
+> from the admin token, order history, and checkout that links orders
+> to the signed-in customer server-side. Reviews are verified-purchase
+> only (a PAID order containing the drink), one per customer per
+> drink, and the product page's star aggregate is computed from those
+> real reviews (migration `20261130180000_customers_reviews`).
 
 ## Status
 

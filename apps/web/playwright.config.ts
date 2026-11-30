@@ -42,7 +42,10 @@ export default defineConfig({
     // Test-only admin password (Phase 2): enables the admin panel for
     // tests/e2e/admin.spec.ts. Never a real credential — production
     // sets ADMIN_PASSWORD in the host environment instead.
-    env: { ADMIN_PASSWORD: "<MASKED_SECRET_002>" },
+    // DEMO_OTP (Phase 3): customer auth keys off ADMIN_PASSWORD, and
+    // demo mode surfaces the OTP in the request-otp response so
+    // tests/e2e/account.spec.ts can sign in without an SMS provider.
+    env: { ADMIN_PASSWORD: "<MASKED_SECRET_002>", DEMO_OTP: "true" },
   },
   projects: [
     {

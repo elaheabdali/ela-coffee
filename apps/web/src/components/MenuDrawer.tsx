@@ -9,6 +9,7 @@ import { BRANDS } from "@/data/flavours";
 import { Link } from "@/i18n/navigation";
 import { useBrand } from "@/stores/brand";
 import { useMotion } from "@/stores/motion";
+import { useCustomer } from "./account/useCustomer";
 import { BrandToggle } from "./BrandToggle";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 
@@ -42,9 +43,11 @@ export function MenuDrawer({ open, onClose }: MenuDrawerProps) {
   const tHero = useTranslations("hero");
   const tDrawer = useTranslations("drawer");
   const tFooter = useTranslations("footer");
+  const tAccount = useTranslations("account");
   const locale = useLocale();
   const { brand } = useBrand();
   const { paused, toggle } = useMotion();
+  const { customer } = useCustomer();
 
   const panelRef = useRef<HTMLDivElement>(null);
   const previouslyFocusedRef = useRef<Element | null>(null);
@@ -155,6 +158,20 @@ export function MenuDrawer({ open, onClose }: MenuDrawerProps) {
                   : String(LINKS.length + 1).padStart(2, "0")}
               </span>
               {tNav("shop")}
+            </Link>
+          </li>
+          <li>
+            <Link
+              href={customer ? "/account" : "/account/login"}
+              onClick={onClose}
+              className="group inline-flex items-baseline gap-4 rounded-lg font-display text-4xl font-bold leading-tight transition-[scale,color] hover:text-crema active:scale-95 sm:text-5xl"
+            >
+              <span className="font-mono text-base font-normal text-muted-foreground">
+                {locale === "fa"
+                  ? toFaDigits(String(LINKS.length + 2).padStart(2, "0"))
+                  : String(LINKS.length + 2).padStart(2, "0")}
+              </span>
+              {customer ? tAccount("title") : tAccount("signIn")}
             </Link>
           </li>
         </ul>

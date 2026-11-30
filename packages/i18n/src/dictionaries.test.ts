@@ -48,6 +48,8 @@ const USER_FACING = [
   "reservation",
   "contact",
   "admin",
+  "account",
+  "reviews",
 ];
 const isUserFacing = (path: string) => USER_FACING.some((ns) => path.startsWith(`${ns}.`));
 

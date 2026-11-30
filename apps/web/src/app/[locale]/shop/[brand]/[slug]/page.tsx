@@ -10,6 +10,7 @@ import { getDrinks } from "@/lib/store";
 import { QueryProvider } from "@/components/QueryProvider";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { ProductRatingBadge, ReviewsSection } from "@/components/reviews/ReviewsSection";
 import { DrinkImage } from "@/components/shop/DrinkImage";
 import { ProductSkeleton } from "@/components/shop/ShopSkeletons";
 import { ProductPurchase } from "@/components/shop/ProductPurchase";
@@ -130,6 +131,9 @@ async function ProductContent({
         />
         <div>
           <h1 className="font-display text-4xl font-bold tracking-[-0.02em] sm:text-5xl">{name}</h1>
+          <Suspense fallback={null}>
+            <ProductRatingBadge drink={drink} locale={locale} />
+          </Suspense>
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">{description}</p>
           <ul aria-label={name} className="mt-4 flex flex-wrap gap-1.5">
             {notes.map((note) => (
@@ -146,6 +150,10 @@ async function ProductContent({
           </div>
         </div>
       </div>
+
+      <Suspense fallback={null}>
+        <ReviewsSection drink={drink} locale={locale} />
+      </Suspense>
 
       {related.length > 0 ? (
         <section className="mt-16">

@@ -119,6 +119,38 @@ export const reservationStatusPatchSchema = z.object({
   status: z.enum(["PENDING", "CONFIRMED", "CANCELLED"]),
 });
 
+/** Customer sign-in, step 1 (Phase 3): request an OTP for a mobile. */
+export const otpRequestSchema = z.object({
+  phone: z
+    .string()
+    .min(1, "Phone is required")
+    .refine((value) => isValidIranianPhone(value), "Phone is not a valid Iranian mobile"),
+});
+
+/** Customer sign-in, step 2 (Phase 3): the 6-digit code from the SMS. */
+export const otpVerifySchema = z.object({
+  phone: z
+    .string()
+    .min(1, "Phone is required")
+    .refine((value) => isValidIranianPhone(value), "Phone is not a valid Iranian mobile"),
+  code: z
+    .string()
+    .transform((value) => normalizeDigits(value.trim()))
+    .refine((value) => /^\d{6}$/.test(value), "Code must be 6 digits"),
+});
+
+/** Customer profile update (Phase 3): display name only. */
+export const customerNameSchema = z.object({
+  name: safeText(1, 100, "Name is required", "Name is too long"),
+});
+
+/** Product review (Phase 3): 1–5 stars, optional short body. */
+export const reviewSchema = z.object({
+  drinkId: z.string().min(1, "Drink id is required").max(64),
+  rating: z.number().int().min(1, "Rating must be at least 1").max(5, "Rating must be at most 5"),
+  body: safeText(0, 500, "Review is too long", "Review is too long").optional(),
+});
+
 /** Normalise an Iranian phone to its canonical Latin-digit form. */
 export function canonicalPhone(phone: string): string {
   return normalizeDigits(phone.trim());
@@ -138,3 +170,6 @@ export type ReservationInput = z.infer<typeof reservationSchema>;
 export type OrderInput = z.infer<typeof orderSchema>;
 export type ContactInput = z.infer<typeof contactSchema>;
 export type AdminLoginInput = z.infer<typeof adminLoginSchema>;
+export type OtpRequestInput = z.infer<typeof otpRequestSchema>;
+export type OtpVerifyInput = z.infer<typeof otpVerifySchema>;
+export type ReviewInput = z.infer<typeof reviewSchema>;

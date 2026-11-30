@@ -44,6 +44,8 @@ export interface OrderDTO {
   items: OrderItemDTO[];
   customerName: string;
   phone: string;
+  /** Signed-in customer the order belongs to (Phase 3); null for guests. */
+  customerId?: string | null;
   /** Server-computed total (Toman) — never trust the client total. */
   totalToman: number;
   payment: PaymentStatus;
@@ -81,6 +83,46 @@ export interface ContactDTO {
 /** Admin-facing aliases (Phase 2): the inbox/subscriber DTOs by their model names. */
 export type ContactMessageDTO = ContactDTO;
 export type SubscriberDTO = NewsletterDTO;
+
+/** A customer account (Phase 3): phone is the identity, name is optional. */
+export interface CustomerDTO {
+  id: string;
+  phone: string;
+  name: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A stored OTP challenge (Phase 3). The code itself is never stored —
+ * only its SHA-256 hash. */
+export interface OtpChallengeDTO {
+  id: string;
+  phone: string;
+  codeHash: string;
+  /** ISO timestamp; the challenge is dead at/after this instant. */
+  expiresAt: string;
+  attempts: number;
+  createdAt: string;
+}
+
+/** One customer's review of one drink (Phase 3). */
+export interface ReviewDTO {
+  id: string;
+  drinkId: string;
+  customerId: string;
+  /** Reviewer display name, resolved at read time; null = no name set. */
+  customerName: string | null;
+  rating: number;
+  body: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Star-rating summary for a drink (Phase 3). */
+export interface ReviewAggregate {
+  average: number;
+  count: number;
+}
 
 /** Dashboard counters for the admin panel (Phase 2). */
 export interface AdminCounts {

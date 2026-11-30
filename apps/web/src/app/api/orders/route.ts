@@ -19,6 +19,7 @@
  */
 import { NextResponse } from "next/server";
 import { jsonError, parseBodyError, validationError } from "@/lib/api-errors";
+import { getCustomerFromRequest } from "@/lib/customer-auth";
 import { getPaymentProvider } from "@/lib/payments/port";
 import { clientIp, rateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { assertSameOrigin, corsHeaders, handleOptions } from "@/lib/csrf";
@@ -78,13 +79,24 @@ export async function POST(request: Request): Promise<NextResponse> {
     }
   }
 
+  // Phase 3: a signed-in customer's orders belong to their account.
+  // The customer id comes from the session cookie ONLY — a
+  // customerId field in the body is stripped by Zod and never read.
+  // When the form left name/phone blank, the profile fills them in;
+  // guest checkout is untouched.
+  const sessionCustomer = await getCustomerFromRequest(request);
+  const customerName =
+    parsed.data.customerName.trim() || sessionCustomer?.name || parsed.data.customerName.trim();
+  const phone = canonicalPhone(parsed.data.phone || sessionCustomer?.phone || "");
+
   let order;
   try {
     order = await createOrder(
       {
         items: parsed.data.items,
-        customerName: parsed.data.customerName.trim(),
-        phone: canonicalPhone(parsed.data.phone),
+        customerName,
+        phone,
+        customerId: sessionCustomer?.id ?? null,
       },
       idempotencyKey,
     );
