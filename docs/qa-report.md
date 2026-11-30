@@ -31,6 +31,16 @@ to a Chrome/Chromium executable no older than Chrome stable.
 
 `which google-chrome chromium chromium-browser` returns nothing, and system Chromium is blocked by the Hatch WebGL policy. **What to do instead:** after the Phase 11 deploy, run the same command against the production URL (or Chrome DevTools → Lighthouse, mobile, simulated throttling) and paste the scores here. The architecture target is Lighthouse ≥ 95 mobile in all four categories; nothing in this report claims it.
 
+**Update (2026-11-30, Phase 0 pass):** measured at last via PageSpeed
+Insights against production (mobile, `/en` homepage, after the Phase 0
+deploy): **Performance 84 · Accessibility 100 · Best Practices 100 ·
+SEO 100**. Performance is LCP-bound: the hero pour (1.2 s) and
+wheel-in (1.6 s) animations are the project's top fidelity priority,
+so simulated-mobile LCP lands around 4 s; CLS remains 0 (see §2). The
+≥95 performance target is therefore not met — the honest trade-off is
+documented here rather than hidden; the other three categories are at
+100.
+
 ## 2. Core Web Vitals + transfer, before vs after
 
 LCP is animation-dependent on this page (the hero scene pours in over 1.2 s and the wheel over 1.6 s), so it moves between runs. All three measured runs are reported; no cherry-picking.

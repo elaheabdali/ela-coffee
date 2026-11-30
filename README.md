@@ -136,11 +136,13 @@ as licence-cleared until that evidence lands.
 
 ## Known gaps (honest, not hidden)
 
-- **No Lighthouse score.** Lighthouse has never run on this project —
-  there is no Chrome in the build sandbox. The architecture target is
-  ≥95 mobile in all four categories; run it against the production URL
-  and add the scores to `docs/qa-report.md` §2. Measured proxies (LCP,
-  CLS, axe) are in that report.
+- **Lighthouse (PageSpeed Insights, mobile, production `/en`,
+  measured 2026-11-30 after the Phase 0 pass): Performance 84,
+  Accessibility 100, Best Practices 100, SEO 100.** Performance is
+  LCP-bound by design: the hero pour/wheel-in animations (1.2 s /
+  1.6 s) are the project's top fidelity priority, so LCP lands
+  around 4 s on simulated mobile while CLS stays 0. Measured proxies
+  (LCP, CLS, axe) are in `docs/qa-report.md`.
 - **No real payments yet** (Zarinpal runs in sandbox mode; a real
   merchant ID is still open).
 - **Placeholder Toman prices**; the placeholder phone/WhatsApp footer
