@@ -15,6 +15,7 @@ import { getPrisma, hasDatabase } from "./db";
 import { createId, memoryStore } from "./memory-store";
 import { unitPriceWithOptions, type DrinkOptions } from "./variants";
 import type {
+  AdminCounts,
   Brand,
   ContactDTO,
   DrinkDTO,
@@ -25,6 +26,7 @@ import type {
   ReservationDTO,
   ReservationStatus,
 } from "./types";
+import { ORDER_STATUSES } from "./types";
 
 export { hasDatabase };
 
@@ -224,6 +226,28 @@ export interface CreateReservationInput {
   guests: number;
 }
 
+type PrismaReservation = {
+  id: string;
+  name: string;
+  phone: string;
+  date: Date;
+  guests: number;
+  status: string;
+  createdAt: Date;
+};
+
+function toReservationDTO(reservation: PrismaReservation): ReservationDTO {
+  return {
+    id: reservation.id,
+    name: reservation.name,
+    phone: reservation.phone,
+    date: reservation.date.toISOString(),
+    guests: reservation.guests,
+    status: reservation.status as ReservationStatus,
+    createdAt: reservation.createdAt.toISOString(),
+  };
+}
+
 export async function createReservation(input: CreateReservationInput): Promise<ReservationDTO> {
   if (!hasDatabase()) {
     const now = new Date().toISOString();
@@ -238,30 +262,13 @@ export async function createReservation(input: CreateReservationInput): Promise<
     });
   }
   const created = await getPrisma().reservation.create({ data: input });
-  return {
-    id: created.id,
-    name: created.name,
-    phone: created.phone,
-    date: created.date.toISOString(),
-    guests: created.guests,
-    status: created.status as ReservationStatus,
-    createdAt: created.createdAt.toISOString(),
-  };
+  return toReservationDTO(created);
 }
 
 export async function getReservation(id: string): Promise<ReservationDTO | null> {
   if (!hasDatabase()) return memoryStore.getReservation(id);
   const reservation = await getPrisma().reservation.findUnique({ where: { id } });
-  if (!reservation) return null;
-  return {
-    id: reservation.id,
-    name: reservation.name,
-    phone: reservation.phone,
-    date: reservation.date.toISOString(),
-    guests: reservation.guests,
-    status: reservation.status as ReservationStatus,
-    createdAt: reservation.createdAt.toISOString(),
-  };
+  return reservation ? toReservationDTO(reservation) : null;
 }
 
 /** Returns true when the email was newly subscribed (false = already on the list). */
@@ -295,6 +302,91 @@ export async function createContactMessage(input: {
     contact: created.contact,
     message: created.message,
     createdAt: created.createdAt.toISOString(),
+  };
+}
+
+/**
+ * Admin reads/writes (Phase 2). Lists are newest-first and capped —
+ * the panel is an operator tool, not an export endpoint.
+ */
+export async function listOrders(limit = 100): Promise<OrderDTO[]> {
+  if (!hasDatabase()) return memoryStore.listOrders(limit);
+  const rows = await getPrisma().order.findMany({
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: limit,
+    include: { items: true },
+  });
+  return rows.map(toOrderDTO);
+}
+
+export async function listReservations(limit = 100): Promise<ReservationDTO[]> {
+  if (!hasDatabase()) return memoryStore.listReservations(limit);
+  const rows = await getPrisma().reservation.findMany({
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: limit,
+  });
+  return rows.map(toReservationDTO);
+}
+
+export async function listContactMessages(limit = 100): Promise<ContactDTO[]> {
+  if (!hasDatabase()) return memoryStore.listContactMessages(limit);
+  const rows = await getPrisma().contactMessage.findMany({
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: limit,
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    contact: row.contact,
+    message: row.message,
+    createdAt: row.createdAt.toISOString(),
+  }));
+}
+
+export async function listSubscribers(limit = 200): Promise<NewsletterDTO[]> {
+  if (!hasDatabase()) return memoryStore.listSubscribers(limit);
+  const rows = await getPrisma().newsletterSubscriber.findMany({
+    orderBy: [{ createdAt: "desc" }, { email: "desc" }],
+    take: limit,
+  });
+  return rows.map((row) => ({
+    email: row.email,
+    locale: row.locale,
+    createdAt: row.createdAt.toISOString(),
+  }));
+}
+
+export async function updateReservationStatus(
+  id: string,
+  status: ReservationStatus,
+): Promise<ReservationDTO | null> {
+  if (!hasDatabase()) return memoryStore.updateReservationStatus(id, status);
+  try {
+    const updated = await getPrisma().reservation.update({ where: { id }, data: { status } });
+    return toReservationDTO(updated);
+  } catch {
+    return null;
+  }
+}
+
+export async function adminCounts(): Promise<AdminCounts> {
+  if (!hasDatabase()) return memoryStore.adminCounts();
+  const prisma = getPrisma();
+  const [statusCounts, pendingReservations, messages, subscribers] = await Promise.all([
+    Promise.all(
+      ORDER_STATUSES.map(
+        async (status) => [status, await prisma.order.count({ where: { status } })] as const,
+      ),
+    ),
+    prisma.reservation.count({ where: { status: "PENDING" } }),
+    prisma.contactMessage.count(),
+    prisma.newsletterSubscriber.count(),
+  ]);
+  return {
+    ordersByStatus: Object.fromEntries(statusCounts) as Record<OrderStatus, number>,
+    pendingReservations,
+    messages,
+    subscribers,
   };
 }
 

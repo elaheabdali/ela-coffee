@@ -2,22 +2,32 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { Coffee, Leaf } from "lucide-react";
 import type { Brand, Drink } from "@/data/flavours";
 
 /**
  * Drink scene image with a branded loading placeholder (Phase 1 QA
- * fix). The frame used to sit on bg-espresso — the page background
- * token — so a slow image painted as a big black rectangle. The
- * placeholder now uses the drink's own brand stage-glow tone from
- * globals.css §1 (ela warm caramel-brown, midori matcha green) with
- * a soft gradient wash and a gentle pulse, and the photo fades in
- * over it once loaded.
+ * fix, round 2). Round 1 painted the frame in the brand stage-glow
+ * tone (#2b1a10 / #26361b), but on a real uncached load that still
+ * read as a pure black rectangle — the tones sit too close to the
+ * page background (#120b08) and there was no visible cue that a
+ * photo is on its way.
+ *
+ * The placeholder is now its own layer under the photo: a clearly
+ * lighter warm gradient (caramel-brown for ela, matcha green for
+ * midori) with a large soft-cream brand icon centered on it, gently
+ * pulsing. The pulse lives ONLY on this layer — never on the frame —
+ * so a late `loaded` flip can't pulse the photo itself. Once the
+ * photo loads it fades in over the placeholder, which fades out.
  */
-const PLACEHOLDER_TONE: Record<Brand, string> = {
-  // --ela-stage-glow under the ela brand tokens.
-  ela: "bg-[#2b1a10]",
-  // --ela-stage-glow under html[data-brand="midori"].
-  midori: "bg-[#26361b]",
+const PLACEHOLDER_GRADIENT: Record<Brand, string> = {
+  ela: "bg-gradient-to-br from-[#4a2e1b] to-[#2b1a10]",
+  midori: "bg-gradient-to-br from-[#415c28] to-[#26361b]",
+};
+
+const PLACEHOLDER_ICON: Record<Brand, typeof Coffee> = {
+  ela: Coffee,
+  midori: Leaf,
 };
 
 export interface DrinkImageProps {
@@ -40,17 +50,20 @@ export function DrinkImage({
   imgClassName = "",
 }: DrinkImageProps) {
   const [loaded, setLoaded] = useState(false);
+  const PlaceholderIcon = PLACEHOLDER_ICON[drink.brand];
 
   return (
-    <div
-      className={`relative aspect-[4/5] overflow-hidden ${PLACEHOLDER_TONE[drink.brand]} ${
-        loaded ? "" : "animate-pulse"
-      } ${className}`}
-    >
+    <div className={`relative aspect-[4/5] overflow-hidden bg-[#2b1a10] ${className}`}>
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-br from-white/5 via-transparent to-black/25"
-      />
+        className={`absolute inset-0 ${PLACEHOLDER_GRADIENT[drink.brand]} transition-opacity duration-700 ${
+          loaded ? "opacity-0" : "animate-pulse opacity-100"
+        }`}
+      >
+        <div className="absolute inset-0 flex items-center justify-center">
+          <PlaceholderIcon size={40} strokeWidth={1.5} className="text-[#f3e6cf]/40" />
+        </div>
+      </div>
       <Image
         src={drink.image}
         alt={alt}

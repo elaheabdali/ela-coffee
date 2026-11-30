@@ -104,6 +104,21 @@ export const contactSchema = z.object({
   website: honeypotSchema,
 });
 
+/** Admin login (Phase 2): just the shared password. */
+export const adminLoginSchema = z.object({
+  password: z.string().min(1, "Password is required").max(200, "Password is too long"),
+});
+
+/** Admin order status change (Phase 2): one of the four order statuses. */
+export const orderStatusPatchSchema = z.object({
+  status: z.enum(["RECEIVED", "PREPARING", "READY", "DONE"]),
+});
+
+/** Admin reservation status change (Phase 2). */
+export const reservationStatusPatchSchema = z.object({
+  status: z.enum(["PENDING", "CONFIRMED", "CANCELLED"]),
+});
+
 /** Normalise an Iranian phone to its canonical Latin-digit form. */
 export function canonicalPhone(phone: string): string {
   return normalizeDigits(phone.trim());
@@ -122,3 +137,4 @@ export type NewsletterInput = z.infer<typeof newsletterSchema>;
 export type ReservationInput = z.infer<typeof reservationSchema>;
 export type OrderInput = z.infer<typeof orderSchema>;
 export type ContactInput = z.infer<typeof contactSchema>;
+export type AdminLoginInput = z.infer<typeof adminLoginSchema>;

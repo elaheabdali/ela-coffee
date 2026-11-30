@@ -67,6 +67,44 @@ test.describe("shop /fa", () => {
   });
 });
 
+test.describe("scroll reset /en", () => {
+  test("navigating from the scrolled grid to a product lands at the top immediately", async ({
+    page,
+  }) => {
+    await page.goto("/en/shop");
+    await expect(page.getByTestId("shop-card")).toHaveCount(12);
+
+    // Scroll deep into the grid like a user would. Real wheel input
+    // matters here: the scroll guard holds the top only against
+    // browser-driven drift after a navigation and stands down on
+    // deliberate user scrolling, so a scripted window.scrollTo
+    // during the settling window would (correctly) be snapped back.
+    await page.mouse.move(640, 360);
+    await page.mouse.wheel(0, 2400);
+    await page.mouse.wheel(0, 2400);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(400);
+
+    const lastCard = page.getByTestId("shop-card").last();
+    const name = (await lastCard.getByRole("heading").innerText()).trim();
+    await lastCard.locator("a").first().click();
+
+    // The moment the product title is on screen, the viewport must
+    // ALREADY be at the top. Round 1 of this bug painted the footer
+    // first (the streamed shell was header+footer only, so the
+    // browser clamped the preserved scroll offset there) and only
+    // corrected seconds later; the skeleton shell + scroll guard
+    // must make the first painted frame the top of the page. The
+    // title is matched at level 1 on purpose: the grid card itself
+    // carries the same name as an <h3>, which would resolve this
+    // assertion against the old page before navigation commits.
+    await expect(page).toHaveURL(/\/en\/shop\/(ela|midori)\//);
+    await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await expect(page.getByRole("navigation", { name: "breadcrumb" })).toBeInViewport();
+    await page.screenshot({ path: "/tmp/ela-shop-scroll-proof.png" });
+  });
+});
+
 test.describe("product page /en", () => {
   test("picking 16 oz raises the price by 30,000 and the bag shows the variant", async ({
     page,

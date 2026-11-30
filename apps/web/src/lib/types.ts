@@ -12,6 +12,8 @@ export type ReservationStatus = "PENDING" | "CONFIRMED" | "CANCELLED";
 
 export const ORDER_STATUSES: OrderStatus[] = ["RECEIVED", "PREPARING", "READY", "DONE"];
 
+export const RESERVATION_STATUSES: ReservationStatus[] = ["PENDING", "CONFIRMED", "CANCELLED"];
+
 export interface DrinkDTO {
   id: string;
   brand: Brand;
@@ -74,4 +76,17 @@ export interface ContactDTO {
   contact: string;
   message: string;
   createdAt: string;
+}
+
+/** Admin-facing aliases (Phase 2): the inbox/subscriber DTOs by their model names. */
+export type ContactMessageDTO = ContactDTO;
+export type SubscriberDTO = NewsletterDTO;
+
+/** Dashboard counters for the admin panel (Phase 2). */
+export interface AdminCounts {
+  ordersByStatus: Record<OrderStatus, number>;
+  /** Reservations still waiting for a decision (status PENDING). */
+  pendingReservations: number;
+  messages: number;
+  subscribers: number;
 }

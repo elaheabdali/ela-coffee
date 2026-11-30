@@ -15,13 +15,16 @@
  */
 import { ALL_DRINKS } from "@/data/flavours";
 import type {
+  AdminCounts,
   ContactDTO,
   DrinkDTO,
   NewsletterDTO,
   OrderDTO,
   OrderStatus,
   ReservationDTO,
+  ReservationStatus,
 } from "./types";
+import { ORDER_STATUSES } from "./types";
 
 export function createId(): string {
   return crypto.randomUUID();
@@ -157,5 +160,52 @@ export const memoryStore = {
   createContact: (contact: ContactDTO): ContactDTO => {
     contacts.push(contact);
     return contact;
+  },
+
+  // --- Admin reads (Phase 2): newest first, capped. ---
+
+  listOrders: (limit: number): OrderDTO[] =>
+    [...orders.values()]
+      .reverse()
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, limit),
+
+  listReservations: (limit: number): ReservationDTO[] =>
+    [...reservations.values()]
+      .reverse()
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, limit),
+
+  listContactMessages: (limit: number): ContactDTO[] => [...contacts].reverse().slice(0, limit),
+
+  listSubscribers: (limit: number): NewsletterDTO[] =>
+    [...subscribers.values()]
+      .reverse()
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, limit),
+
+  updateReservationStatus: (id: string, status: ReservationStatus): ReservationDTO | null => {
+    const reservation = reservations.get(id);
+    if (!reservation) return null;
+    const updated: ReservationDTO = { ...reservation, status };
+    reservations.set(id, updated);
+    return updated;
+  },
+
+  adminCounts: (): AdminCounts => {
+    const ordersByStatus = Object.fromEntries(
+      ORDER_STATUSES.map((status) => [status, 0]),
+    ) as Record<OrderStatus, number>;
+    for (const order of orders.values()) ordersByStatus[order.status] += 1;
+    let pendingReservations = 0;
+    for (const reservation of reservations.values()) {
+      if (reservation.status === "PENDING") pendingReservations += 1;
+    }
+    return {
+      ordersByStatus,
+      pendingReservations,
+      messages: contacts.length,
+      subscribers: subscribers.size,
+    };
   },
 };

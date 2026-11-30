@@ -70,7 +70,7 @@ pnpm install            # install (frozen lockfile)
 pnpm dev                # dev server → http://localhost:3000/fa
 pnpm typecheck          # tsc --noEmit in every package
 pnpm lint               # ESLint across the repo
-pnpm test               # Vitest (run once) — 314 tests in 37 files
+pnpm test               # Vitest (run once) — 349 tests in 39 files
 pnpm test:watch         # Vitest in watch mode
 pnpm build              # production build
 pnpm format             # Prettier --write
@@ -115,6 +115,16 @@ variables live in the Vercel dashboard (never in git): see
 > orders persist the chosen options (`OrderItem.optionsJson`,
 > migration `20261130160000`) and the server always recomputes the
 > price. Verified live with a 16 oz order: 180,000 → 210,000 T.
+
+> **Admin panel** (Phase 2 pass, 2026-11-30): `/[locale]/admin` —
+> password-gated (the `ADMIN_PASSWORD` env var; unset means the panel
+> is disabled, there is no default password) with an HMAC-signed
+> httpOnly session cookie, login rate limiting and timing-safe
+> comparisons. Dashboard counts, orders with forward-only status
+> transitions (RECEIVED → PREPARING → READY → DONE) that reach the
+> customer's live tracker via the existing SSE stream, and inbox
+> pages for reservations (status editable), contact messages and
+> newsletter subscribers.
 
 ## Status
 

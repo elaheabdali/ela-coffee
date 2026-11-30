@@ -11,6 +11,7 @@ import { QueryProvider } from "@/components/QueryProvider";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { DrinkImage } from "@/components/shop/DrinkImage";
+import { ProductSkeleton } from "@/components/shop/ShopSkeletons";
 import { ProductPurchase } from "@/components/shop/ProductPurchase";
 import { ShopCard } from "@/components/shop/ShopCard";
 
@@ -174,7 +175,7 @@ export default async function ProductPage({
     <QueryProvider>
       <ToastProvider>
         <SiteHeader />
-        <Suspense fallback={null}>
+        <Suspense fallback={<ProductSkeleton />}>
           <ProductContent params={params} />
         </Suspense>
         <SiteFooter />

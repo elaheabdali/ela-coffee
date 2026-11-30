@@ -39,6 +39,10 @@ export default defineConfig({
     url: "http://localhost:3000/fa",
     reuseExistingServer: !isCI,
     timeout: 180_000,
+    // Test-only admin password (Phase 2): enables the admin panel for
+    // tests/e2e/admin.spec.ts. Never a real credential — production
+    // sets ADMIN_PASSWORD in the host environment instead.
+    env: { ADMIN_PASSWORD: "<MASKED_SECRET_002>" },
   },
   projects: [
     {

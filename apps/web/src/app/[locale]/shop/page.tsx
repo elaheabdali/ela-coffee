@@ -18,6 +18,7 @@ import { QueryProvider } from "@/components/QueryProvider";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ShopCard } from "@/components/shop/ShopCard";
+import { ShopGridSkeleton } from "@/components/shop/ShopSkeletons";
 import { ShopToolbar } from "@/components/shop/ShopToolbar";
 
 /**
@@ -134,7 +135,7 @@ export default async function ShopPage({
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
             {t("subtitle")}
           </p>
-          <Suspense fallback={null}>
+          <Suspense fallback={<ShopGridSkeleton />}>
             <ShopContent locale={locale} searchParams={searchParams} />
           </Suspense>
         </main>
