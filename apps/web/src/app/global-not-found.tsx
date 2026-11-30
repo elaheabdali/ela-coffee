@@ -26,6 +26,14 @@ export const metadata: Metadata = {
   description: "The page you were looking for has moved or never existed.",
 };
 
+/**
+ * Blocking route: the primary language is read from the NEXT_LOCALE
+ * cookie per request, which Cache Components cannot prerender. Without
+ * this opt-out the production build fails on `/_not-found`
+ * ("uncached or runtime data during prerendering").
+ */
+export const instant = false;
+
 const COPY = {
   fa: {
     digits: toFaDigits("404"),
