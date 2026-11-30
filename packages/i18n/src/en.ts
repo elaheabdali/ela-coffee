@@ -129,17 +129,9 @@ export const en = {
     backToTop: "Back to top",
     rights: "© 2026 Ela Coffee. All rights reserved.",
     contactTitle: "Contact",
-    phone: "Phone",
-    whatsapp: "WhatsApp",
     telegram: "Telegram",
     eitaa: "Eitaa",
     instagram: "Instagram",
-    /**
-     * PLACEHOLDER (Phase 5): no real phone number or handles have been
-     * supplied yet. Replace these with the client's real contact
-     * details before delivery — see docs/fa/phase-05-i18n-rtl.md.
-     */
-    phoneNumber: "021 0000 0000",
   },
   bag: {
     title: "Your bag",

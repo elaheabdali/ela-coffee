@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { toFaDigits } from "@ela-coffee/i18n";
 import { Link } from "@/i18n/navigation";
@@ -7,7 +8,19 @@ import { Link } from "@/i18n/navigation";
  *
  * NOTE: Next.js does not pass `params` to a `not-found.tsx`, so the locale
  * is read from the request with next-intl's `getLocale()` instead.
+ *
+ * Title: the layout's generateMetadata supplies the site title as the
+ * default, but a 404 should name itself — generateMetadata below sets
+ * the localized notFound title for this boundary. (Unmatched routes
+ * never reach this file; they render global-not-found.tsx, which
+ * carries its own static title.)
  */
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  setRequestLocale(locale);
+  const t = await getTranslations("notFound");
+  return { title: t("title") };
+}
 export default async function NotFound() {
   const locale = await getLocale();
   setRequestLocale(locale);

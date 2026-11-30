@@ -34,27 +34,23 @@ describe("flavours dataset", () => {
   it("keeps English copy free of Persian script and Persian copy free of Latin letters", () => {
     const persian = /[\u0600-\u06FF]/;
     const latin = /[A-Za-z]/;
-    const stripFlag = (s: string) => s.replace(/ ?— ?TODO\(review\)/g, "");
     for (const drink of ALL_DRINKS) {
       for (const field of [drink.nameEn, drink.shortEn, drink.descriptionEn, ...drink.notesEn]) {
         expect(field).not.toMatch(persian);
       }
-      for (const field of [
-        drink.nameFa,
-        drink.shortFa,
-        drink.descriptionFa,
-        ...drink.notesFa,
-      ]) {
-        expect(stripFlag(field)).not.toMatch(latin);
+      for (const field of [drink.nameFa, drink.shortFa, drink.descriptionFa, ...drink.notesFa]) {
+        expect(field).not.toMatch(latin);
       }
     }
   });
 
-  it("flags exactly the 75 uncertain Persian strings with TODO(review)", () => {
-    const flagged: string[] = [];
+  it("carries no TODO(review) markers anywhere in the dataset", () => {
+    // The Persian strings used to carry review markers as suffixes;
+    // they rendered verbatim on the live site, so the markers were
+    // removed and this test now guards against them coming back.
     const walk = (value: unknown): void => {
       if (typeof value === "string") {
-        if (value.includes("TODO(review)")) flagged.push(value);
+        expect(value).not.toContain("TODO(review)");
         return;
       }
       if (value && typeof value === "object") {
@@ -62,20 +58,6 @@ describe("flavours dataset", () => {
       }
     };
     walk(BRANDS);
-    // 12 drink descriptions + 36 tasting notes + 4 story bodies +
-    // 2 menu intros + 8 process bodies + 2 origins intros +
-    // 4 origin-card intros + 1 midori story title + 1 midori badge
-    // caption + 3 midori stat labels + 2 midori origin-note values
-    // (batch 9: the reference's "Umami, sweet grass" / "Floral,
-    // sweet pea" replaced the invented "Umami, seaweed" /
-    // "Grass, green apple", so their fa values are unreviewed).
-    // The tasting notes were never flagged before fix batch 7; the
-    // menu rebuild restored the reference's note wording, so all 36
-    // fa notes are unreviewed.
-    expect(flagged).toHaveLength(75);
-    for (const s of flagged) {
-      expect(s).toMatch(/[\u0600-\u06FF]/);
-    }
   });
 
   it("has positive placeholder prices and the reference caffeine values", () => {

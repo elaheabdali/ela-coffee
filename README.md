@@ -38,7 +38,9 @@ checkout/reservation with live order status, and Iranian contact channels.
 - **Bag → real checkout** — cart with live order status (SSE + polling
   fallback), server-side pricing (a forged client total is ignored),
   idempotency keys, PaymentPort abstraction (Mock by default, Zarinpal
-  sandbox ready — no callback in v1, Zarinpal payments stay PENDING).
+  sandbox with a verified callback — the callback resolves the order
+  by authority, verifies server-side and marks it PAID or FAILED; the
+  result pages re-verify the order before showing an outcome).
 - **Bilingual, Persian-first** — `/fa` (default, full RTL, Vazirmatn,
   Jalali dates, Persian digits, Toman prices, Iranian phone validation)
   and `/en`; 104 dictionary keys per locale, enforced by test.
@@ -53,9 +55,10 @@ checkout/reservation with live order status, and Iranian contact channels.
 
 Next.js 16 (App Router) · React 19 · TypeScript (strict, no `any`) ·
 Tailwind CSS v4 · next-intl (`/fa`, `/en`) · Zustand · TanStack Query ·
-React Hook Form + Zod · Prisma + Postgres (Neon — not connected yet;
-the app runs on a seed-JSON/in-memory fallback until then) · Vitest +
-Playwright · pnpm workspaces.
+React Hook Form + Zod · Prisma + Postgres (Neon — connected in
+production since the Phase 0 hardening pass, 2026-11-30; the
+seed-JSON/in-memory fallback remains for local dev without a
+`DATABASE_URL`) · Vitest + Playwright · pnpm workspaces.
 
 Motion is hand-rolled CSS + IntersectionObserver (no animation library),
 reproducing the reference's keyframes 1:1 — see `apps/web/src/app/globals.css`.
@@ -96,9 +99,12 @@ production; other branches/PRs get Preview deployments. Environment
 variables live in the Vercel dashboard (never in git): see
 `.env.example` and `docs/fa/handover-checklist.md` §4.
 
-> **Until Neon is connected**, production runs on the seed-JSON /
-> in-memory fallback: orders and reservations reset on every redeploy.
-> See `docs/fa/phase-11-deploy.md` §7 and the handover checklist.
+> **Neon is connected** (Phase 0 hardening, 2026-11-30): production
+> runs on the Neon Postgres project `ela-coffee` (eu-central-1) via
+> the `DATABASE_URL` env var in Vercel; migrations `20261124190000_init`
+> and `20261130130000_drink_slug_brand_unique` are applied and the
+> 12-drink catalogue is seeded. Without `DATABASE_URL` the app still
+> falls back to the seed-JSON / in-memory store (local dev only).
 
 ## Status
 
@@ -135,9 +141,9 @@ as licence-cleared until that evidence lands.
   ≥95 mobile in all four categories; run it against the production URL
   and add the scores to `docs/qa-report.md` §2. Measured proxies (LCP,
   CLS, axe) are in that report.
-- **No real database yet** (Neon + `DATABASE_URL` still open) and
-  **no real payments yet** (Zarinpal sandbox merchant ID still open).
-- **32 Persian translations** still carry a `TODO(review)` marker that
-  is visible to visitors on the fa site — see the handover checklist §1.4.
-- **Placeholder Toman prices** and **placeholder contact details** in
-  the footer; two matcha images are `tea.webp` stand-ins.
+- **No real payments yet** (Zarinpal runs in sandbox mode; a real
+  merchant ID is still open).
+- **Placeholder Toman prices**; the placeholder phone/WhatsApp footer
+  links were removed in the Phase 0 pass (only the real Telegram and
+  Instagram handles remain — add a phone back only with a real
+  number); two matcha images are `tea.webp` stand-ins.

@@ -1,6 +1,6 @@
 "use client";
 
-import { Instagram, MessageCircle, Phone, Send } from "lucide-react";
+import { Instagram, Send } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { BRANDS } from "@/data/flavours";
 import { ContactForm } from "@/components/ContactForm";
@@ -11,16 +11,14 @@ import { useBrand } from "@/stores/brand";
  * Brand-aware wordmark and tagline. No Modulify badge: it is a
  * template badge, not client content.
  *
- * Contact channels (Phase 5): phone, WhatsApp, Telegram, Eitaa and
- * Instagram links. The hrefs below are PLACEHOLDERS — no real phone
- * number or handles have been supplied yet; they must be replaced
- * with the client's real contact details before delivery
- * (docs/fa/phase-05-i18n-rtl.md). No map embed here — Neshan/Balad
- * is a Phase 6/12 item, and Google Maps is never used.
+ * Contact channels: Telegram and Instagram — the client's real
+ * handles. There is deliberately no phone or WhatsApp link: no real
+ * number has been supplied, and the placeholder number that used to
+ * sit here was removed rather than published. Add those links back
+ * only with a real number. No map embed here — Neshan/Balad is a
+ * Phase 6/12 item, and Google Maps is never used.
  */
 const CONTACT_LINKS = [
-  { key: "phone", href: "tel:+982100000000", Icon: Phone },
-  { key: "whatsapp", href: "https://wa.me/982100000000", Icon: MessageCircle },
   { key: "telegram", href: "https://t.me/elacoffee", Icon: Send },
   { key: "instagram", href: "https://instagram.com/elacoffee", Icon: Instagram },
 ] as const;
@@ -79,15 +77,8 @@ export function SiteFooter() {
             <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-cream/60">
               {tFooter("contactTitle")}
             </h2>
-            <a
-              href={CONTACT_LINKS[0].href}
-              className="inline-flex w-fit items-center gap-2 text-sm hover:underline"
-            >
-              <Phone size={16} aria-hidden="true" />
-              <span dir="ltr">{tFooter("phoneNumber")}</span>
-            </a>
             <ul className="flex flex-col gap-2">
-              {CONTACT_LINKS.slice(1).map(({ key, href, Icon }) => (
+              {CONTACT_LINKS.map(({ key, href, Icon }) => (
                 <li key={key}>
                   <a
                     href={href}

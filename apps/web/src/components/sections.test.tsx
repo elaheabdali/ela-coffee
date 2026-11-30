@@ -344,6 +344,23 @@ describe("SiteFooter", () => {
     expect(screen.queryByText(/Modulify/i)).not.toBeInTheDocument();
   });
 
+  it("links only the real Telegram and Instagram handles — no placeholder phone/WhatsApp", () => {
+    renderWithLocale(<SiteFooter />, "en");
+    expect(screen.getByRole("link", { name: /Telegram/ })).toHaveAttribute(
+      "href",
+      "https://t.me/elacoffee",
+    );
+    expect(screen.getByRole("link", { name: /Instagram/ })).toHaveAttribute(
+      "href",
+      "https://instagram.com/elacoffee",
+    );
+    // No real phone number exists, so the placeholder tel:/wa.me
+    // links were removed instead of published.
+    expect(screen.queryByRole("link", { name: /Phone|WhatsApp/ })).not.toBeInTheDocument();
+    expect(document.body.innerHTML).not.toContain("982100000000");
+    expect(document.body.innerHTML).not.toContain("wa.me");
+  });
+
   it("renders the midori wordmark and tagline when the brand is matcha", () => {
     useBrand.setState({ brand: "midori" });
     renderWithLocale(<SiteFooter />, "en");
@@ -425,7 +442,7 @@ describe("MenuCard", () => {
     const drink = BRANDS.ela.drinks[0];
     renderWithLocale(<MenuCard drink={drink} />, "fa");
     expect(screen.getByRole("heading", { level: 3, name: "الا اورجینال" })).toBeInTheDocument();
-    expect(screen.getByText("کاکائوی تلخ — TODO(review)")).toBeInTheDocument();
+    expect(screen.getByText("کاکائوی تلخ")).toBeInTheDocument();
     expect(screen.getAllByText("۱۸۰٬۰۰۰ تومان")).toHaveLength(2);
   });
 });

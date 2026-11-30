@@ -1,7 +1,6 @@
 /**
  * Persian (fa) message dictionary. Default locale.
- * Persian copy is written professionally, not literally translated;
- * strings marked TODO(review) are placeholders for the client's review.
+ * Persian copy is written professionally, not literally translated.
  */
 export const fa = {
   nav: {
@@ -48,9 +47,8 @@ export const fa = {
   join: {
     eyebrow: "به فهرست بپیوند",
     title: "اولین نفر باش که طعم‌های تازه را می‌چشد.",
-    // NOTE: dictionaries must not carry TODO(review) — see
-    // dictionaries.test.ts ("no TODO markers"); the flag rule
-    // applies to the flavours.ts dataset strings only.
+    // NOTE: dictionaries must not carry review markers — see
+    // dictionaries.test.ts ("no TODO markers").
     intro: "طعم‌های تازه هر فصل می‌رسند. ایمیلت را بگذار تا روزی که به منو می‌رسند، خبرت کنیم.",
     emailLabel: "نشانی ایمیل",
     emailHelper: "فقط وقتی طعم تازه‌ای می‌آید برایت می‌نویسیم.",
@@ -133,17 +131,9 @@ export const fa = {
     backToTop: "بازگشت به بالا",
     rights: "© ۲۰۲۶ الا کافی. همهٔ حقوق محفوظ است.",
     contactTitle: "تماس",
-    phone: "تلفن",
-    whatsapp: "واتس‌اپ",
     telegram: "تلگرام",
     eitaa: "ایتا",
     instagram: "اینستاگرام",
-    /**
-     * PLACEHOLDER (Phase 5): no real phone number or handles have been
-     * supplied yet. Replace these with the client's real contact
-     * details before delivery — see docs/fa/phase-05-i18n-rtl.md.
-     */
-    phoneNumber: "۰۲۱ ۰۰۰۰ ۰۰۰۰",
   },
   bag: {
     title: "سبد تو",
@@ -169,7 +159,7 @@ export const fa = {
     price: "قیمت",
     addToBag: "افزودن به سبد",
     // Shared with the flavour-dialog Add button (batch 9) — see en.ts.
-    // No TODO(review) flag here: dictionaries.test.ts forbids TODO
+    // No review flag here: dictionaries.test.ts forbids TODO
     // markers in any dictionary leaf.
     addedToBag: "به سبد اضافه شد",
     close: "بستن",

@@ -56,7 +56,7 @@ enum ReservationStatus {
 model Drink {
   id         String @id // e.g. "ela-original"
   brand      Brand
-  slug       String @unique
+  slug       String
   nameFa     String
   nameEn     String
   priceToman Int // placeholder prices, architecture §14
@@ -68,6 +68,7 @@ model Drink {
 
   orderItems OrderItem[]
 
+  @@unique([brand, slug])
   @@index([brand, sort])
 }
 

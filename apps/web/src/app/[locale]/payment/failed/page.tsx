@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { X } from "lucide-react";
+import { formatToman } from "@ela-coffee/i18n";
 import { Link } from "@/i18n/navigation";
+import { getOrder } from "@/lib/store";
 
 /**
  * Payment failure page (batch 9, item 6).
@@ -16,12 +18,14 @@ const COPY = {
     title: "پرداخت انجام نشد",
     body: "پرداختت کامل نشد. می‌توانی دوباره تسویهٔ حساب را امتحان کنی؛ سفارشت هنوز باز است.",
     orderLabel: "شمارهٔ سفارش",
+    totalLabel: "مبلغ سفارش",
     back: "بازگشت به خانه",
   },
   en: {
     title: "Payment didn't go through",
     body: "Your payment didn't complete. You can try checking out again — your order is still open.",
     orderLabel: "Order number",
+    totalLabel: "Order total",
     back: "Back home",
   },
 } as const;
@@ -30,23 +34,38 @@ const COPY = {
  * The order number comes from the callback's `?order=` query param, so it
  * is read in a separate async component behind a Suspense boundary —
  * reading searchParams in the page itself would block prerendering.
+ *
+ * The id is verified server-side (Phase 0 fix): the order number and
+ * total render only when the order actually exists. An unknown id
+ * falls back to the generic failure copy with no order line.
+ * (Exported for tests: an async component under Suspense cannot be
+ * awaited by React Testing Library, so tests await this directly.)
  */
-async function OrderLine({
+export async function OrderLine({
   searchParams,
-  orderLabel,
+  locale,
 }: {
   searchParams: Promise<{ order?: string }>;
-  orderLabel: string;
+  locale: "fa" | "en";
 }) {
-  const { order } = await searchParams;
+  const { orderLabel, totalLabel } = COPY[locale];
+  const { order: orderId } = await searchParams;
+  if (!orderId) return null;
+  const order = await getOrder(orderId);
   if (!order) return null;
   return (
-    <p className="text-muted-foreground">
-      {orderLabel}:{" "}
-      <span dir="ltr" className="font-mono text-foreground">
-        {order}
-      </span>
-    </p>
+    <>
+      <p className="text-muted-foreground">
+        {orderLabel}:{" "}
+        <span dir="ltr" className="font-mono text-foreground">
+          {order.id}
+        </span>
+      </p>
+      <p className="text-muted-foreground">
+        {totalLabel}:{" "}
+        <span className="text-foreground">{formatToman(order.totalToman, locale)}</span>
+      </p>
+    </>
   );
 }
 
@@ -58,7 +77,8 @@ export default async function PaymentFailedPage({
   searchParams: Promise<{ order?: string }>;
 }) {
   const { locale } = await params;
-  const t = COPY[locale === "en" ? "en" : "fa"];
+  const resolvedLocale = locale === "en" ? "en" : "fa";
+  const t = COPY[resolvedLocale];
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-7xl flex-col items-center justify-center gap-4 px-5 text-center">
@@ -68,7 +88,7 @@ export default async function PaymentFailedPage({
       <h1 className="font-display text-3xl font-bold">{t.title}</h1>
       <p className="max-w-md text-muted-foreground">{t.body}</p>
       <Suspense fallback={null}>
-        <OrderLine searchParams={searchParams} orderLabel={t.orderLabel} />
+        <OrderLine searchParams={searchParams} locale={resolvedLocale} />
       </Suspense>
       <Link
         href="/"
