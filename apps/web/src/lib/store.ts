@@ -13,6 +13,7 @@
 import type { Drink as PrismaDrink, Order as PrismaOrder } from "@prisma/client";
 import { getPrisma, hasDatabase } from "./db";
 import { createId, memoryStore } from "./memory-store";
+import { unitPriceWithOptions, type DrinkOptions } from "./variants";
 import type {
   Brand,
   ContactDTO,
@@ -48,7 +49,13 @@ function toDrinkDTO(drink: PrismaDrink): DrinkDTO {
 }
 
 type PrismaOrderWithItems = PrismaOrder & {
-  items: { id: string; drinkId: string; qty: number; priceToman: number }[];
+  items: {
+    id: string;
+    drinkId: string;
+    qty: number;
+    priceToman: number;
+    optionsJson: string | null;
+  }[];
 };
 
 function toOrderDTO(order: PrismaOrderWithItems): OrderDTO {
@@ -60,6 +67,7 @@ function toOrderDTO(order: PrismaOrderWithItems): OrderDTO {
       drinkId: item.drinkId,
       qty: item.qty,
       priceToman: item.priceToman,
+      optionsJson: item.optionsJson,
     })),
     customerName: order.customerName,
     phone: order.phone,
@@ -84,7 +92,7 @@ export async function getDrink(id: string): Promise<DrinkDTO | null> {
 }
 
 export interface CreateOrderInput {
-  items: { drinkId: string; qty: number }[];
+  items: { drinkId: string; qty: number; options?: DrinkOptions }[];
   customerName: string;
   phone: string;
 }
@@ -113,8 +121,16 @@ export async function createOrder(
   const pricedItems = input.items.map((item) => {
     const drink = byId.get(item.drinkId);
     if (!drink) throw new Error(`Unknown drink: ${item.drinkId}`);
-    totalToman += drink.priceToman * item.qty;
-    return { drinkId: item.drinkId, qty: item.qty, priceToman: drink.priceToman };
+    // Variant deltas are priced here, server-side, with the same
+    // lib the client bag uses — the client's unit price is ignored.
+    const unitPrice = unitPriceWithOptions(drink, item.options);
+    totalToman += unitPrice * item.qty;
+    return {
+      drinkId: item.drinkId,
+      qty: item.qty,
+      priceToman: unitPrice,
+      optionsJson: item.options ? JSON.stringify(item.options) : null,
+    };
   });
 
   if (!hasDatabase()) {

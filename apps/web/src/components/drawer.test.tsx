@@ -11,6 +11,21 @@ import { useMotion } from "@/stores/motion";
 // which needs the App Router context — same mock as header.test.tsx.
 const { replaceMock } = vi.hoisted(() => ({ replaceMock: vi.fn() }));
 vi.mock("@/i18n/navigation", () => ({
+  Link: ({
+    href,
+    className,
+    onClick,
+    children,
+  }: {
+    href: string;
+    className?: string;
+    onClick?: () => void;
+    children?: unknown;
+  }) => (
+    <a href={href} className={className} onClick={onClick}>
+      {children as never}
+    </a>
+  ),
   usePathname: () => "/",
   useRouter: () => ({ replace: replaceMock }),
 }));

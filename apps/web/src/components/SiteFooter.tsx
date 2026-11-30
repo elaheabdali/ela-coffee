@@ -3,6 +3,7 @@
 import { Instagram, Send } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { BRANDS } from "@/data/flavours";
+import { Link } from "@/i18n/navigation";
 import { ContactForm } from "@/components/ContactForm";
 import { useBrand } from "@/stores/brand";
 
@@ -35,6 +36,7 @@ export function SiteFooter() {
     { href: "#process", label: tNav("process") },
     { href: "#origins", label: tNav("origins") },
   ];
+  const shopLabel = tNav("shop");
 
   return (
     <footer className="bg-roast text-cream">
@@ -62,6 +64,11 @@ export function SiteFooter() {
                   </a>
                 </li>
               ))}
+              <li>
+                <Link href="/shop" className="text-sm hover:underline">
+                  {shopLabel}
+                </Link>
+              </li>
             </ul>
           </nav>
           <div className="flex flex-col gap-3">

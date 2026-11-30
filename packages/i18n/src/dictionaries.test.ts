@@ -36,6 +36,7 @@ const USER_FACING = [
   "nav",
   "hero",
   "menu",
+  "shop",
   "join",
   "footer",
   "bag",

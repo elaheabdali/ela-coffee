@@ -60,9 +60,21 @@ export const reservationSchema = z.object({
   website: honeypotSchema,
 });
 
+/**
+ * "Make it yours" options (Phase 1): EN labels are the stable keys.
+ * Bounded short strings only — the server re-prices from these via
+ * lib/variants, and unknown labels simply price at delta 0.
+ */
+export const drinkOptionsSchema = z.object({
+  milk: z.string().min(1).max(40).optional(),
+  sweetness: z.string().min(1).max(40).optional(),
+  size: z.string().min(1).max(40).optional(),
+});
+
 export const orderItemSchema = z.object({
   drinkId: z.string().min(1, "Drink id is required"),
   qty: z.number().int().min(1, "Quantity must be at least 1").max(10, "Quantity at most 10"),
+  options: drinkOptionsSchema.optional(),
 });
 
 export const orderSchema = z.object({

@@ -115,6 +115,54 @@ describe("useBag", () => {
     expect(useBag.getState().items).toEqual([]);
   });
 
+  it("keeps variant lines separate and merges only on the same signature", () => {
+    act(() => {
+      useBag.getState().add("ela-original", { size: "16 oz", milk: "Whole" });
+      useBag.getState().add("ela-original", { size: "20 oz", milk: "Whole" });
+      useBag.getState().add("ela-original", { milk: "Whole", size: "16 oz" });
+      useBag.getState().add("ela-original");
+    });
+    const items = useBag.getState().items;
+    expect(items).toHaveLength(3);
+    expect(items.find((i) => i.options?.size === "16 oz")?.qty).toBe(2);
+    expect(items.find((i) => i.options?.size === "20 oz")?.qty).toBe(1);
+    expect(items.find((i) => !i.options)?.qty).toBe(1);
+  });
+
+  it("prices variant lines with the deltas in the subtotal", () => {
+    act(() => {
+      // 180,000 base + 30,000 (16 oz) + 15,000 (oat) = 225,000.
+      useBag.getState().add("ela-original", { size: "16 oz", milk: "Oat" });
+      useBag.getState().add("ela-original");
+    });
+    expect(bagSubtotal(useBag.getState().items)).toBe(225_000 + 180_000);
+  });
+
+  it("setQty and remove target only the matching variant line", () => {
+    act(() => {
+      useBag.getState().add("ela-original", { size: "16 oz" });
+      useBag.getState().add("ela-original", { size: "20 oz" });
+      useBag.getState().setQty("ela-original", 3, { size: "16 oz" });
+    });
+    expect(useBag.getState().items.find((i) => i.options?.size === "16 oz")?.qty).toBe(3);
+    expect(useBag.getState().items.find((i) => i.options?.size === "20 oz")?.qty).toBe(1);
+    act(() => {
+      useBag.getState().remove("ela-original", { size: "20 oz" });
+    });
+    expect(useBag.getState().items).toEqual([
+      { drinkId: "ela-original", qty: 3, options: { size: "16 oz" } },
+    ]);
+  });
+
+  it("adds multiple quantities at once (product page)", () => {
+    act(() => {
+      useBag.getState().add("ela-original", { size: "16 oz" }, 2);
+    });
+    expect(useBag.getState().items).toEqual([
+      { drinkId: "ela-original", qty: 2, options: { size: "16 oz" } },
+    ]);
+  });
+
   it("opens and closes the drawer flag", () => {
     act(() => {
       useBag.getState().openBag();

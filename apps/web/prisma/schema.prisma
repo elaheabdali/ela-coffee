@@ -94,6 +94,7 @@ model OrderItem {
   drink      Drink  @relation(fields: [drinkId], references: [id])
   qty        Int
   priceToman Int // unit price snapshot at order time
+  optionsJson String? // JSON DrinkOptions ("Make it yours"), Phase 1
 
   @@index([orderId])
 }

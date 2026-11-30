@@ -17,6 +17,26 @@ import { JoinList } from "@/components/JoinList";
 import { SiteFooter } from "@/components/SiteFooter";
 import type { ReactNode } from "react";
 
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({
+    href,
+    className,
+    onClick,
+    children,
+  }: {
+    href: string;
+    className?: string;
+    onClick?: () => void;
+    children?: unknown;
+  }) => (
+    <a href={href} className={className} onClick={onClick}>
+      {children as never}
+    </a>
+  ),
+  usePathname: () => "/",
+  useRouter: () => ({ replace: vi.fn() }),
+}));
+
 vi.mock("next/image", () => ({
   default: (props: { src: string; alt: string }) => (
     // eslint-disable-next-line @next/next/no-img-element

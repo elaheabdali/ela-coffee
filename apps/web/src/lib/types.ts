@@ -30,8 +30,10 @@ export interface OrderItemDTO {
   id: string;
   drinkId: string;
   qty: number;
-  /** Unit price snapshot at order time (Toman). */
+  /** Unit price snapshot at order time (Toman), variant deltas included. */
   priceToman: number;
+  /** JSON-serialized DrinkOptions ("Make it yours"), when chosen. */
+  optionsJson?: string | null;
 }
 
 export interface OrderDTO {

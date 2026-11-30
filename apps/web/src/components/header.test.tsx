@@ -23,6 +23,21 @@ vi.mock("next/image", () => ({
 // the locale-switch test can assert the target locale.
 const { replaceMock } = vi.hoisted(() => ({ replaceMock: vi.fn() }));
 vi.mock("@/i18n/navigation", () => ({
+  Link: ({
+    href,
+    className,
+    onClick,
+    children,
+  }: {
+    href: string;
+    className?: string;
+    onClick?: () => void;
+    children?: unknown;
+  }) => (
+    <a href={href} className={className} onClick={onClick}>
+      {children as never}
+    </a>
+  ),
   usePathname: () => "/",
   useRouter: () => ({ replace: replaceMock }),
 }));

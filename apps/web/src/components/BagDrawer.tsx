@@ -14,6 +14,7 @@ import { ALL_DRINKS, getDrink } from "@/data/flavours";
 import { OrderStatus } from "@/components/OrderStatus";
 import { zodResolver } from "@/lib/form-resolver";
 import type { OrderDTO } from "@/lib/types";
+import { optionsSignature, optionsSummary, unitPriceWithOptions } from "@/lib/variants";
 import { bagSubtotal, useBag } from "@/stores/bag";
 import { useBrand } from "@/stores/brand";
 
@@ -152,7 +153,11 @@ export function BagDrawer() {
           "Idempotency-Key": newIdempotencyKey(),
         },
         body: JSON.stringify({
-          items: items.map((item) => ({ drinkId: item.drinkId, qty: item.qty })),
+          items: items.map((item) => ({
+            drinkId: item.drinkId,
+            qty: item.qty,
+            ...(item.options ? { options: item.options } : {}),
+          })),
           customerName: values.customerName,
           phone: values.phone,
         }),
@@ -319,9 +324,11 @@ export function BagDrawer() {
                   getDrink(brand, item.drinkId) ?? ALL_DRINKS.find((d) => d.id === item.drinkId);
                 if (!drink) return null;
                 const name = locale === "fa" ? drink.nameFa : drink.nameEn;
+                const unitPrice = unitPriceWithOptions(drink, item.options);
+                const summary = optionsSummary(drink.brand, item.options, priceLocale);
                 return (
                   <li
-                    key={item.drinkId}
+                    key={`${item.drinkId}:${optionsSignature(item.options)}`}
                     className="flex items-center gap-3 rounded-2xl bg-secondary p-3 ring-1 ring-border"
                   >
                     <Image
@@ -333,11 +340,14 @@ export function BagDrawer() {
                     />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold">{name}</p>
-                      <Price amountToman={drink.priceToman} locale={priceLocale} size="sm" />
+                      {summary ? (
+                        <p className="truncate text-xs text-muted-foreground">{summary}</p>
+                      ) : null}
+                      <Price amountToman={unitPrice} locale={priceLocale} size="sm" />
                       <Stepper
                         value={item.qty}
                         min={0}
-                        onChange={(next) => setQty(item.drinkId, next)}
+                        onChange={(next) => setQty(item.drinkId, next, item.options)}
                         decreaseLabel={tBag("decrease")}
                         increaseLabel={tBag("increase")}
                         valueLabel={tBag("quantity")}
@@ -347,13 +357,13 @@ export function BagDrawer() {
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-2">
                       <Price
-                        amountToman={drink.priceToman * item.qty}
+                        amountToman={unitPrice * item.qty}
                         locale={priceLocale}
                         size="sm"
                       />
                       <button
                         type="button"
-                        onClick={() => remove(item.drinkId)}
+                        onClick={() => remove(item.drinkId, item.options)}
                         aria-label={tBag("remove")}
                         className="inline-flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                       >

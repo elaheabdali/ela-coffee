@@ -6,6 +6,7 @@ import { Pause, Play, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toFaDigits } from "@ela-coffee/i18n";
 import { BRANDS } from "@/data/flavours";
+import { Link } from "@/i18n/navigation";
 import { useBrand } from "@/stores/brand";
 import { useMotion } from "@/stores/motion";
 import { BrandToggle } from "./BrandToggle";
@@ -142,6 +143,20 @@ export function MenuDrawer({ open, onClose }: MenuDrawerProps) {
               </li>
             );
           })}
+          <li>
+            <Link
+              href="/shop"
+              onClick={onClose}
+              className="group inline-flex items-baseline gap-4 rounded-lg font-display text-4xl font-bold leading-tight transition-[scale,color] hover:text-crema active:scale-95 sm:text-5xl"
+            >
+              <span className="font-mono text-base font-normal text-muted-foreground">
+                {locale === "fa"
+                  ? toFaDigits(String(LINKS.length + 1).padStart(2, "0"))
+                  : String(LINKS.length + 1).padStart(2, "0")}
+              </span>
+              {tNav("shop")}
+            </Link>
+          </li>
         </ul>
       </nav>
 

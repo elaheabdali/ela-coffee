@@ -6,6 +6,7 @@ import { Menu, Pause, Play, ShoppingBag } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toFaDigits } from "@ela-coffee/i18n";
 import { BRANDS } from "@/data/flavours";
+import { Link } from "@/i18n/navigation";
 import { bagCount, useBag } from "@/stores/bag";
 import { useBrand } from "@/stores/brand";
 import { useMotion } from "@/stores/motion";
@@ -29,6 +30,9 @@ const SCROLLED_LINKS = [
   { href: "#process", labelKey: "process" },
   { href: "#origins", labelKey: "origins" },
 ] as const;
+
+/** Shop link (Phase 1): a real route, not an on-page anchor. */
+const SHOP_LINK = { href: "/shop", labelKey: "shop" } as const;
 
 /** Crema focus ring, as on the reference's header buttons/links. */
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crema";
@@ -161,6 +165,14 @@ export function SiteHeader() {
                     </a>
                   </li>
                 ))}
+                <li>
+                  <Link
+                    href={SHOP_LINK.href}
+                    className="rounded-full px-3.5 py-2 text-sm font-medium text-cream/70 transition-[scale,color,background-color] hover:bg-cream/[0.07] hover:text-cream active:scale-95 focus-visible:outline-2 focus-visible:outline-crema"
+                  >
+                    {tNav(SHOP_LINK.labelKey)}
+                  </Link>
+                </li>
               </ul>
               <div className="flex items-center gap-2">
                 <BrandToggle

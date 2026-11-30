@@ -197,6 +197,55 @@ describe("POST /api/orders", () => {
     expect(data.payment.verified).toBe(false);
   });
 
+  it("prices variants server-side and stores optionsJson on the item", async () => {
+    const response = await ordersPOST(
+      jsonRequest("http://x/api/orders", {
+        items: [
+          {
+            drinkId: "ela-original",
+            qty: 2,
+            options: { milk: "Oat", sweetness: "Half", size: "16 oz" },
+          },
+        ],
+        customerName: "Variant Taster",
+        phone: "09123456789",
+      }),
+    );
+    expect(response.status).toBe(201);
+    const data = (await readJson(response)) as {
+      order: {
+        id: string;
+        totalToman: number;
+        items: { priceToman: number; optionsJson?: string | null }[];
+      };
+    };
+    // (180,000 base + 30,000 size + 15,000 oat) × 2 — sweetness is free.
+    expect(data.order.totalToman).toBe(450_000);
+    expect(data.order.items[0]?.priceToman).toBe(225_000);
+    expect(JSON.parse(data.order.items[0]?.optionsJson ?? "null")).toEqual({
+      milk: "Oat",
+      sweetness: "Half",
+      size: "16 oz",
+    });
+
+    // And it reads back with the options intact.
+    const read = await orderGET(new Request("http://x/api/orders/x"), {
+      params: Promise.resolve({ id: data.order.id }),
+    });
+    const readData = (await readJson(read)) as { order: { totalToman: number } };
+    expect(readData.order.totalToman).toBe(450_000);
+  });
+
+  it("rejects an over-long option label", async () => {
+    const response = await ordersPOST(
+      jsonRequest("http://x/api/orders", {
+        ...validOrder,
+        items: [{ drinkId: "ela-caramel", qty: 1, options: { size: "x".repeat(41) } }],
+      }),
+    );
+    expect(response.status).toBe(400);
+  });
+
   it("rejects an unknown drink id", async () => {
     const response = await ordersPOST(
       jsonRequest("http://x/api/orders", {

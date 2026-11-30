@@ -6,6 +6,7 @@ import { Check, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatToman, toFaDigits } from "@ela-coffee/i18n";
 import { ALL_DRINKS, BRANDS, type Drink } from "@/data/flavours";
+import { optionsSignature, optionsSummary, unitPriceWithOptions } from "@/lib/variants";
 import { bagSubtotal, useBag } from "@/stores/bag";
 import { useBrand } from "@/stores/brand";
 import { useFlavour } from "@/stores/flavour";
@@ -382,7 +383,10 @@ export function BagPanel({ onCheckout }: BagPanelProps) {
               const name = drinkName(drink, locale);
               const brand = BRANDS[drink.brand];
               return (
-                <li key={drink.id} className="flex items-center gap-3 rounded-2xl p-2">
+                <li
+                  key={`${drink.id}:${optionsSignature(item.options)}`}
+                  className="flex items-center gap-3 rounded-2xl p-2"
+                >
                   <DrinkThumb
                     drink={drink}
                     spriteSheet={brand.spriteSheet}
@@ -393,13 +397,21 @@ export function BagPanel({ onCheckout }: BagPanelProps) {
                       {name}
                     </p>
                     <p className="mt-0.5 text-xs tabular-nums text-cream/55">
-                      {formatToman(drink.priceToman * item.qty, locale === "en" ? "en" : "fa")}
+                      {formatToman(
+                        unitPriceWithOptions(drink, item.options) * item.qty,
+                        locale === "en" ? "en" : "fa",
+                      )}
                     </p>
+                    {item.options ? (
+                      <p className="mt-0.5 truncate text-xs text-cream/45">
+                        {optionsSummary(drink.brand, item.options, locale === "en" ? "en" : "fa")}
+                      </p>
+                    ) : null}
                   </div>
                   <div className="flex shrink-0 items-center rounded-full border border-cream/15 p-0.5">
                     <button
                       type="button"
-                      onClick={() => setQty(drink.id, item.qty - 1)}
+                      onClick={() => setQty(drink.id, item.qty - 1, item.options)}
                       aria-label={tBag("removeOne", { name })}
                       className="grid size-8 cursor-pointer place-items-center rounded-full text-cream/80 transition-colors hover:bg-cream/10 hover:text-cream focus-visible:outline-2 focus-visible:outline-crema"
                     >
@@ -413,7 +425,7 @@ export function BagPanel({ onCheckout }: BagPanelProps) {
                     </span>
                     <button
                       type="button"
-                      onClick={() => setQty(drink.id, item.qty + 1)}
+                      onClick={() => setQty(drink.id, item.qty + 1, item.options)}
                       aria-label={tBag("addOneMore", { name })}
                       className="grid size-8 cursor-pointer place-items-center rounded-full text-cream/80 transition-colors hover:bg-cream/10 hover:text-cream focus-visible:outline-2 focus-visible:outline-crema"
                     >

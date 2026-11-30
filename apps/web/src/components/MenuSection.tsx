@@ -6,6 +6,7 @@ import { ArrowUpRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Eyebrow, Reveal, WordReveal } from "@ela-coffee/ui";
 import { ALL_DRINKS, BRANDS } from "@/data/flavours";
+import { Link } from "@/i18n/navigation";
 import type { DrinkDTO } from "@/lib/types";
 import { useBrand } from "@/stores/brand";
 import { MenuCard } from "@/components/MenuCard";
@@ -35,6 +36,7 @@ export function MenuSection() {
   const locale = useLocale();
   const isFa = locale === "fa";
   const tMenu = useTranslations("menu");
+  const tShop = useTranslations("shop");
   const data = BRANDS[brand];
   const menu = data.menu;
 
@@ -108,13 +110,22 @@ export function MenuSection() {
             </Reveal>
           </div>
           <Reveal variant="fade-up" delayMs={350} className="shrink-0">
-            <a
-              href="#hero"
-              className="inline-flex w-fit items-center gap-2 rounded-full border border-cream/15 px-5 py-3 text-sm font-semibold text-cream transition-colors hover:bg-cream/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crema"
-            >
-              {tMenu("spinWheel")}
-              <ArrowUpRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />
-            </a>
+            <div className="flex flex-wrap gap-3">
+              <a
+                href="#hero"
+                className="inline-flex w-fit items-center gap-2 rounded-full border border-cream/15 px-5 py-3 text-sm font-semibold text-cream transition-colors hover:bg-cream/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crema"
+              >
+                {tMenu("spinWheel")}
+                <ArrowUpRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+              </a>
+              <Link
+                href="/shop"
+                className="inline-flex w-fit items-center gap-2 rounded-full bg-cream px-5 py-3 text-sm font-semibold text-espresso transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crema"
+              >
+                {tShop("viewAll")}
+                <ArrowUpRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+              </Link>
+            </div>
           </Reveal>
         </div>
 

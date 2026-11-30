@@ -18,6 +18,21 @@ vi.mock("next/image", () => ({
 // context, so answer it from a mock (see header.test.tsx, which
 // asserts on the replace() call with its own mock).
 vi.mock("@/i18n/navigation", () => ({
+  Link: ({
+    href,
+    className,
+    onClick,
+    children,
+  }: {
+    href: string;
+    className?: string;
+    onClick?: () => void;
+    children?: unknown;
+  }) => (
+    <a href={href} className={className} onClick={onClick}>
+      {children as never}
+    </a>
+  ),
   usePathname: () => "/",
   useRouter: () => ({ replace: vi.fn() }),
 }));
