@@ -4,8 +4,8 @@
  * Used when DATABASE_URL is unset — i.e. on this machine and on any
  * fresh checkout without a Neon project. It serves the exact same
  * 12-drink dataset (from src/data/flavours.ts) and keeps orders,
- * reservations, newsletter signups and contact messages in module-level
- * Maps that RESET ON RESTART. This is not production behaviour and
+ * reservations, newsletter signups and contact messages in shared
+ * (globalThis-backed) Maps that RESET ON RESTART. This is not production behaviour and
  * must never be mistaken for it: data does not survive a restart, is
  * not shared between server instances, and has no durability at all.
  *
@@ -48,11 +48,33 @@ export function memoryDrinks(): DrinkDTO[] {
   return ALL_DRINKS.map((drink, index) => drinkToDTO(drink, index));
 }
 
-const orders = new Map<string, OrderDTO>();
-const idempotencyKeys = new Map<string, string>();
-const reservations = new Map<string, ReservationDTO>();
-const subscribers = new Map<string, NewsletterDTO>();
-const contacts: ContactDTO[] = [];
+/**
+ * State lives on `globalThis` (the same pattern as the Prisma singleton
+ * in db.ts): Next.js bundles route handlers and React Server Components
+ * separately, so plain module-level Maps would give each bundle its own
+ * copy — an order created through the API would be invisible to a page
+ * reading the store directly (this broke the payment result pages,
+ * which verify the order server-side). One shared state object keeps
+ * every bundle on the same store.
+ */
+interface MemoryState {
+  orders: Map<string, OrderDTO>;
+  idempotencyKeys: Map<string, string>;
+  reservations: Map<string, ReservationDTO>;
+  subscribers: Map<string, NewsletterDTO>;
+  contacts: ContactDTO[];
+}
+
+const globalForMemoryStore = globalThis as unknown as { elaMemoryState?: MemoryState };
+globalForMemoryStore.elaMemoryState ??= {
+  orders: new Map<string, OrderDTO>(),
+  idempotencyKeys: new Map<string, string>(),
+  reservations: new Map<string, ReservationDTO>(),
+  subscribers: new Map<string, NewsletterDTO>(),
+  contacts: [],
+};
+const { orders, idempotencyKeys, reservations, subscribers, contacts } =
+  globalForMemoryStore.elaMemoryState;
 
 /** Test-only: wipe all in-memory state. */
 export function resetMemoryStore(): void {

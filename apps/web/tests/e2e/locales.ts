@@ -90,7 +90,7 @@ export const LOCALES: Record<Locale, LocaleStrings> = {
     // RTL: ArrowRight moves to the previous flavour (wraps 0 → 5).
     counterAfterArrowRight: "۰۶ / ۰۶",
     drinkName: "الا اورجینال",
-    drinkNotes: ["کاکائوی تلخ — TODO(review)", "بادام برشته — TODO(review)", "شکر قهوه‌ای — TODO(review)"],
+    drinkNotes: ["کاکائوی تلخ", "بادام برشته", "شکر قهوه‌ای"],
     priceOne: "۱۸۰٬۰۰۰ تومان",
     priceTwo: "۳۶۰٬۰۰۰ تومان",
     chipAdd: "«الا اورجینال» را به سبد اضافه کن",
