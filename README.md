@@ -70,15 +70,15 @@ pnpm install            # install (frozen lockfile)
 pnpm dev                # dev server → http://localhost:3000/fa
 pnpm typecheck          # tsc --noEmit in every package
 pnpm lint               # ESLint across the repo
-pnpm test               # Vitest (run once) — 225 tests in 30 files
+pnpm test               # Vitest (run once) — 314 tests in 37 files
 pnpm test:watch         # Vitest in watch mode
 pnpm build              # production build
 pnpm format             # Prettier --write
 ```
 
 E2E lives in the web app: `pnpm --filter web test:e2e` (Playwright —
-58 tests: 48 functional + 10 visual, both locales; 20 visual baselines
-at 5 widths in `apps/web/tests/visual/baseline/`).
+functional suite incl. 6 shop/product specs + 10 visual, both locales;
+20 visual baselines at 5 widths in `apps/web/tests/visual/baseline/`).
 
 ## Structure
 
@@ -105,6 +105,16 @@ variables live in the Vercel dashboard (never in git): see
 > and `20261130130000_drink_slug_brand_unique` are applied and the
 > 12-drink catalogue is seeded. Without `DATABASE_URL` the app still
 > falls back to the seed-JSON / in-memory store (local dev only).
+
+> **Shop + product pages** (Phase 1 pass, 2026-11-30): `/[locale]/shop`
+> lists the full catalogue with URL-synced search / brand filter /
+> sorting, and `/[locale]/shop/[brand]/[slug]` is a real product page
+> whose milk / sweetness / size options are selectable and priced
+> (16 oz +30,000 T, 20 oz +60,000 T, oat/almond milk +15,000 T) by one
+> shared pricing module used by the bag, the page and the server —
+> orders persist the chosen options (`OrderItem.optionsJson`,
+> migration `20261130160000`) and the server always recomputes the
+> price. Verified live with a 16 oz order: 180,000 → 210,000 T.
 
 ## Status
 
