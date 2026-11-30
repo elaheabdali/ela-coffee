@@ -50,6 +50,7 @@ export const fa = {
     subtitle: "همهٔ آیس‌لاته‌ها و ماچاهایی که می‌ریزیم — نوشیدنی‌ات را انتخاب کن و به سلیقهٔ خودت بسازش.",
     searchPlaceholder: "جستجوی نوشیدنی، یادداشت طعم…",
     searchLabel: "جستجوی نوشیدنی‌ها",
+    clearSearch: "پاک کردن جستجو",
     brandAll: "همهٔ نوشیدنی‌ها",
     brandCoffee: "قهوهٔ الا",
     brandMatcha: "ماچا",

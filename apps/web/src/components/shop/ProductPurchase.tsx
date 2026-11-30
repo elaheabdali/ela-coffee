@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import { ShoppingBag } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { formatToman } from "@ela-coffee/i18n";
 import { Price, Stepper } from "@ela-coffee/ui";
 import type { Drink } from "@/data/flavours";
 import {
@@ -37,7 +36,6 @@ export function ProductPurchase({ drink }: { drink: Drink }) {
   const [qty, setQty] = useState(1);
 
   const unitPrice = unitPriceWithOptions(drink, options);
-  const name = isFa ? drink.nameFa : drink.nameEn;
 
   return (
     <div className="flex flex-col gap-5">
@@ -94,9 +92,6 @@ export function ProductPurchase({ drink }: { drink: Drink }) {
           </span>
         </p>
       </div>
-      <p className="text-sm text-muted-foreground">
-        {formatToman(unitPrice, priceLocale)} / {name}
-      </p>
 
       <button
         type="button"

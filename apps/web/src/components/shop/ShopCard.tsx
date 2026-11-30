@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { ShoppingBag } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Price } from "@ela-coffee/ui";
@@ -8,6 +7,7 @@ import type { Drink } from "@/data/flavours";
 import { Link } from "@/i18n/navigation";
 import { useBag } from "@/stores/bag";
 import { useBagToast } from "@/components/BagToast";
+import { DrinkImage } from "./DrinkImage";
 
 /**
  * Shop grid card (Phase 1): the whole visual + name link to the
@@ -33,13 +33,12 @@ export function ShopCard({ drink }: { drink: Drink }) {
       data-testid="shop-card"
       className="group flex h-full flex-col overflow-hidden rounded-[1.75rem] border border-border bg-card text-card-foreground shadow-sm transition-colors hover:border-foreground/25"
     >
-      <Link href={href} className="relative block aspect-[4/5] overflow-hidden bg-espresso">
-        <Image
-          src={drink.image}
+      <Link href={href} className="block">
+        <DrinkImage
+          drink={drink}
           alt={name}
-          fill
           sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-          className="object-cover object-[50%_48%] transition-[scale] duration-700 ease-out group-hover:scale-105"
+          imgClassName="group-hover:scale-105"
         />
       </Link>
       <div className="flex flex-1 flex-col p-5">

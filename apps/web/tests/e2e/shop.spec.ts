@@ -18,6 +18,29 @@ test.describe("shop /en", () => {
     await expect(page.getByRole("heading", { name: "Salted Caramel" })).toBeVisible();
   });
 
+  test("typing in search narrows the grid live, without pressing Enter", async ({ page }) => {
+    await page.goto("/en/shop");
+    await expect(page.getByTestId("shop-card")).toHaveCount(12);
+
+    // pressSequentially types character by character and never sends
+    // Enter — the grid must narrow from the debounced live search
+    // alone (Phase 1 QA fix: search used to need a submit).
+    await page.getByTestId("shop-search").pressSequentially("caramel");
+    await expect(page).toHaveURL(/q=caramel/);
+    await expect(page.getByTestId("shop-card")).toHaveCount(1);
+    await expect(page.getByRole("heading", { name: "Salted Caramel" })).toBeVisible();
+  });
+
+  test("the clear (×) button resets the search and restores the grid", async ({ page }) => {
+    await page.goto("/en/shop?q=caramel");
+    await expect(page.getByTestId("shop-card")).toHaveCount(1);
+
+    await page.getByTestId("shop-search-clear").click();
+    await expect(page.getByTestId("shop-search")).toHaveValue("");
+    await expect(page).not.toHaveURL(/q=/);
+    await expect(page.getByTestId("shop-card")).toHaveCount(12);
+  });
+
   test("brand filter narrows to one brand and syncs ?brand=", async ({ page }) => {
     await page.goto("/en/shop");
     await page

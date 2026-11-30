@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ToastProvider } from "@ela-coffee/ui";
@@ -11,6 +10,7 @@ import { getDrinks } from "@/lib/store";
 import { QueryProvider } from "@/components/QueryProvider";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { DrinkImage } from "@/components/shop/DrinkImage";
 import { ProductPurchase } from "@/components/shop/ProductPurchase";
 import { ShopCard } from "@/components/shop/ShopCard";
 
@@ -120,16 +120,13 @@ async function ProductContent({
       </nav>
 
       <div className="mt-8 grid gap-10 lg:grid-cols-2">
-        <div className="relative aspect-[4/5] overflow-hidden rounded-[1.75rem] bg-espresso">
-          <Image
-            src={drink.image}
-            alt={name}
-            fill
-            priority
-            sizes="(min-width: 1024px) 50vw, 100vw"
-            className="object-cover object-[50%_48%]"
-          />
-        </div>
+        <DrinkImage
+          drink={drink}
+          alt={name}
+          priority
+          sizes="(min-width: 1024px) 50vw, 100vw"
+          className="rounded-[1.75rem]"
+        />
         <div>
           <h1 className="font-display text-4xl font-bold tracking-[-0.02em] sm:text-5xl">{name}</h1>
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">{description}</p>

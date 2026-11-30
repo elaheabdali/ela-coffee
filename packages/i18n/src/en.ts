@@ -50,6 +50,7 @@ export const en = {
     subtitle: "Every iced latte and matcha we pour — pick your drink, then make it yours.",
     searchPlaceholder: "Search drinks, tasting notes…",
     searchLabel: "Search drinks",
+    clearSearch: "Clear search",
     brandAll: "All drinks",
     brandCoffee: "Ela Coffee",
     brandMatcha: "Matcha",
