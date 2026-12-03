@@ -555,6 +555,116 @@ html[data-brand="midori"] {
   animation: ela-dialog-overlay-in 0.2s ease-out both;
 }
 
+/* Toast host positioning (fix batch 10): the ToastProvider host in
+   @ela-coffee/ui positions itself with the utilities `fixed
+   inset-x-0 bottom-6 z-50 flex flex-col items-center gap-2 px-4`,
+   but `bottom-6` is used ONLY in packages/ui, which this app's
+   Tailwind content detection never scans (see the note at the top
+   of this file), so the utility was never emitted. The host computed
+   `position: fixed` with `bottom: auto` and landed at its static
+   position — the end of the document, thousands of pixels below the
+   viewport — so add-to-bag toasts rendered invisibly at the page
+   bottom. This plain-CSS class carries the full positioning on its
+   own; the utilities stay on the element as harmless duplication. */
+.ela-toast-host {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 1.5rem;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline: 1rem;
+  pointer-events: none;
+}
+
+/* Toast item shadow / ring colour / pointer events (fix batch 10):
+   the item's `shadow-ela-lift`, `ring-espresso/20` and
+   `pointer-events-auto` are likewise used only in @ela-coffee/ui and
+   were never emitted — the pill rendered with no shadow and a
+   full-strength currentColor ring. Tailwind v4 composes ring +
+   shadow through the --tw-* variables in the (emitted) `.ring-1`
+   rule, so setting the variables here restores both exactly.
+   pointer-events:auto returns the item to the pointer (the host is
+   pointer-events:none so the page around the pill stays clickable). */
+.ela-toast-host [role="status"] {
+  --tw-ring-color: color-mix(in oklab, var(--color-espresso) 20%, transparent);
+  --tw-shadow: 0 20px 44px -16px rgb(0 0 0 / 0.85);
+  pointer-events: auto;
+}
+
+/* @ela-coffee/ui-only utilities (fix batch 10): the same Tailwind
+   scanning gap as above, audited class-by-class against the built
+   stylesheet for every ui component the web app imports. Each rule
+   below is the exact declaration the missing utility would have
+   emitted; none of these classes is used in apps/web sources, so
+   the plain-CSS definitions cannot fight a generated utility.
+   - Button: transition property list (duration/timing still come
+     from its emitted duration-200 / ease-out utilities), hover grow
+     + press, disabled dimming (Button + Stepper), primary hover
+     brightness, outline hover fill + ring colour, ghost/outline
+     transparent fill, and the loading spinner (spin + ring borders —
+     without these the spinner was an invisible static ring).
+   - Stepper: value min-width (stepper width jumped between 1- and
+     2-digit quantities).
+   - Price: the struck-through original price.
+   - Pill (design-system catalogue): ring colour.
+   Already covered elsewhere, deliberately NOT repeated here:
+   `disabled:cursor-not-allowed` (base `button:disabled` rule),
+   Marquee's w-max / pr-6 / sm:text-3xl / size-5 / text-espresso/45
+   (section 5), WordReveal's me-[0.25em] / last:me-0 (.ela-word). */
+.animate-spin {
+  animation: ela-spin 1s linear infinite;
+}
+@keyframes ela-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.bg-transparent {
+  background-color: transparent;
+}
+.border-2 {
+  border-width: 2px;
+}
+.border-t-transparent {
+  border-top-color: transparent;
+}
+.line-through {
+  text-decoration-line: line-through;
+}
+.min-w-6 {
+  min-width: 1.5rem;
+}
+.transition-\[scale\,background-color\,filter\] {
+  transition-property: scale, background-color, filter;
+}
+.disabled\:opacity-50:disabled {
+  opacity: 0.5;
+}
+.disabled\:opacity-40:disabled {
+  opacity: 0.4;
+}
+.enabled\:hover\:scale-105:enabled:hover {
+  scale: 1.05;
+}
+.enabled\:active\:scale-95:enabled:active {
+  scale: 0.95;
+}
+.hover\:brightness-110:hover {
+  filter: brightness(1.1);
+}
+.hover\:bg-foreground\/10:hover {
+  background-color: color-mix(in oklab, var(--color-foreground) 10%, transparent);
+}
+.ring-foreground\/50 {
+  --tw-ring-color: color-mix(in oklab, var(--color-foreground) 50%, transparent);
+}
+.ring-cream\/10 {
+  --tw-ring-color: color-mix(in oklab, var(--color-cream) 10%, transparent);
+}
+
 /* Hero header panels + hero label / price-chip enter animations
    (fix batch 9): the reference uses tailwindcss-animate's `animate-in
    fade-in zoom-in-95 slide-in-from-top-2 duration-200` (panel),

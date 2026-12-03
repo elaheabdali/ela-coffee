@@ -126,7 +126,7 @@ export function ToastProvider({ children }: ToastProviderProps) {
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex flex-col items-center gap-2 px-4"
+        className="ela-toast-host pointer-events-none fixed inset-x-0 bottom-6 z-50 flex flex-col items-center gap-2 px-4"
       >
         {items.map((item) => (
           <Toast key={item.id} message={item.message} open />

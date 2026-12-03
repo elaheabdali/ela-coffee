@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { toFaDigits } from "@ela-coffee/i18n";
 import { BRANDS } from "@/data/flavours";
 import { Link } from "@/i18n/navigation";
+import { SectionLink } from "./SectionLink";
 import { useBrand } from "@/stores/brand";
 import { useMotion } from "@/stores/motion";
 import { useCustomer } from "./account/useCustomer";
@@ -22,11 +23,11 @@ const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 const LINKS = [
-  { href: "#story", labelKey: "story" },
-  { href: "#menu", labelKey: "menu" },
-  { href: "#process", labelKey: "process" },
-  { href: "#origins", labelKey: "origins" },
-  { href: "#join", labelKey: "join" },
+  { hash: "story", labelKey: "story" },
+  { hash: "menu", labelKey: "menu" },
+  { hash: "process", labelKey: "process" },
+  { hash: "origins", labelKey: "origins" },
+  { hash: "join", labelKey: "join" },
 ] as const;
 
 /**
@@ -132,9 +133,9 @@ export function MenuDrawer({ open, onClose }: MenuDrawerProps) {
                 ? toFaDigits(String(i + 1).padStart(2, "0"))
                 : String(i + 1).padStart(2, "0");
             return (
-              <li key={link.href}>
-                <a
-                  href={link.href}
+              <li key={link.hash}>
+                <SectionLink
+                  hash={link.hash}
                   onClick={onClose}
                   className="group inline-flex items-baseline gap-4 rounded-lg font-display text-4xl font-bold leading-tight transition-[scale,color] hover:text-crema active:scale-95 sm:text-5xl"
                 >
@@ -142,7 +143,7 @@ export function MenuDrawer({ open, onClose }: MenuDrawerProps) {
                     {number}
                   </span>
                   {tNav(link.labelKey)}
-                </a>
+                </SectionLink>
               </li>
             );
           })}

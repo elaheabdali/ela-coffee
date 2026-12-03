@@ -4,6 +4,7 @@ import { Instagram, Send } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { BRANDS } from "@/data/flavours";
 import { Link } from "@/i18n/navigation";
+import { SectionLink } from "./SectionLink";
 import { ContactForm } from "@/components/ContactForm";
 import { useBrand } from "@/stores/brand";
 
@@ -31,10 +32,10 @@ export function SiteFooter() {
   const wordmark = BRANDS[brand].wordmark;
 
   const exploreLinks = [
-    { href: "#story", label: tNav("story") },
-    { href: "#menu", label: tNav("menu") },
-    { href: "#process", label: tNav("process") },
-    { href: "#origins", label: tNav("origins") },
+    { hash: "story", label: tNav("story") },
+    { hash: "menu", label: tNav("menu") },
+    { hash: "process", label: tNav("process") },
+    { hash: "origins", label: tNav("origins") },
   ];
   const shopLabel = tNav("shop");
 
@@ -58,10 +59,10 @@ export function SiteFooter() {
             </h2>
             <ul className="flex flex-col gap-2">
               {exploreLinks.map((link) => (
-                <li key={link.href}>
-                  <a href={link.href} className="text-sm hover:underline">
+                <li key={link.hash}>
+                  <SectionLink hash={link.hash} className="text-sm hover:underline">
                     {link.label}
-                  </a>
+                  </SectionLink>
                 </li>
               ))}
               <li>
@@ -76,9 +77,9 @@ export function SiteFooter() {
               {tFooter("stayInTouch")}
             </h2>
             <p className="text-sm leading-relaxed text-cream/70">{tFooter("stayInTouchBody")}</p>
-            <a href="#join" className="w-fit text-sm font-medium text-crema hover:underline">
+            <SectionLink hash="join" className="w-fit text-sm font-medium text-crema hover:underline">
               {tNav("join")}
-            </a>
+            </SectionLink>
           </div>
           <div className="flex flex-col gap-3">
             <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-cream/60">
@@ -103,9 +104,9 @@ export function SiteFooter() {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-cream/10 pt-6 text-sm text-cream/60">
           <p>{tFooter("rights")}</p>
-          <a href="#hero" className="font-medium text-cream hover:underline">
+          <SectionLink hash="hero" className="font-medium text-cream hover:underline">
             {tFooter("backToTop")}
-          </a>
+          </SectionLink>
         </div>
       </div>
     </footer>

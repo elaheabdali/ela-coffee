@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Search, X } from "lucide-react";
+import { Check, ChevronDown, Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { BrandFilter, ShopSort } from "@/lib/shop-filter";
 
@@ -147,21 +147,178 @@ export function ShopToolbar({ initialQ, initialBrand, initialSort }: ShopToolbar
           </button>
         ))}
       </div>
-      <label className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-        {t("sortLabel")}
-        <select
-          value={sort}
-          onChange={(event) => setSort(event.target.value as ShopSort)}
-          data-testid="shop-sort"
-          className="rounded-full border border-input bg-background px-3 py-2.5 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+      <SortDropdown value={sort} onChange={setSort} />
+    </div>
+  );
+}
+
+/**
+ * Sort control: a custom listbox dropdown, NOT a native <select> —
+ * the native control's open list renders with OS-default styling
+ * (white/blue) that clashes with the dark design. The closed state
+ * keeps the old select's pill styling; the panel is a design-system
+ * card surface with the selected option marked in crema + a check.
+ *
+ * Keyboard (listbox pattern): Enter/Space/click toggles from the
+ * button, ArrowUp/Down open it and move between options, Enter/Space
+ * selects, Escape closes and returns focus to the button, Tab
+ * closes. Focus lives on the option elements while open, so the
+ * focus background and aria-selected always agree. Selecting writes
+ * through the same `sort` state as before — the toolbar's debounced
+ * effect syncs it to the URL.
+ */
+function SortDropdown({
+  value,
+  onChange,
+}: {
+  value: ShopSort;
+  onChange: (sort: ShopSort) => void;
+}) {
+  const t = useTranslations("shop");
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const optionRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const labelId = useId();
+  const buttonId = useId();
+  const listboxId = useId();
+
+  const selectedIndex = Math.max(
+    0,
+    SORT_OPTIONS.findIndex((option) => option.value === value),
+  );
+  const selected = SORT_OPTIONS[selectedIndex];
+
+  // While open, focus sits on the selected option so keyboard and
+  // pointer stay in sync (hover focuses the hovered option too).
+  useEffect(() => {
+    if (open) optionRefs.current[selectedIndex]?.focus();
+  }, [open, selectedIndex]);
+
+  // Close on any pointer press outside the control.
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open ]);
+
+  const select = (option: (typeof SORT_OPTIONS)[number]) => {
+    onChange(option.value);
+    setOpen(false);
+    buttonRef.current?.focus();
+  };
+
+  const focusOption = (index: number) => {
+    const clamped = Math.min(Math.max(index, 0), SORT_OPTIONS.length - 1);
+    optionRefs.current[clamped]?.focus();
+  };
+
+  const onListKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
+    const current = optionRefs.current.findIndex((el) => el === document.activeElement);
+    switch (event.key) {
+      case "ArrowDown":
+        event.preventDefault();
+        focusOption(current + 1);
+        break;
+      case "ArrowUp":
+        event.preventDefault();
+        focusOption(current - 1);
+        break;
+      case "Home":
+        event.preventDefault();
+        focusOption(0);
+        break;
+      case "End":
+        event.preventDefault();
+        focusOption(SORT_OPTIONS.length - 1);
+        break;
+      case "Enter":
+      case " ":
+        event.preventDefault();
+        if (current >= 0) select(SORT_OPTIONS[current]);
+        break;
+      case "Escape":
+        event.preventDefault();
+        setOpen(false);
+        buttonRef.current?.focus();
+        break;
+      case "Tab":
+        setOpen(false);
+        break;
+    }
+  };
+
+  return (
+    <div ref={rootRef} className="relative inline-flex items-center gap-2 text-sm text-muted-foreground">
+      <span id={labelId}>{t("sortLabel")}</span>
+      <button
+        ref={buttonRef}
+        type="button"
+        id={buttonId}
+        data-testid="shop-sort"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listboxId : undefined}
+        aria-labelledby={`${labelId} ${buttonId}`}
+        onClick={() => setOpen((current) => !current)}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            setOpen(true);
+          } else if (event.key === "Escape" && open) {
+            setOpen(false);
+          }
+        }}
+        className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-input bg-background px-3 py-2.5 text-sm text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        {t(selected.labelKey)}
+        <ChevronDown
+          size={16}
+          aria-hidden="true"
+          className={`shrink-0 text-muted-foreground transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+      {open ? (
+        <ul
+          id={listboxId}
+          role="listbox"
+          aria-labelledby={labelId}
+          onKeyDown={onListKeyDown}
+          className="animate-ela-dialog-in absolute end-0 top-full z-30 mt-2 w-max min-w-full rounded-2xl border border-border bg-card p-1.5 text-foreground shadow-ela-card"
         >
-          {SORT_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {t(option.labelKey)}
-            </option>
-          ))}
-        </select>
-      </label>
+          {SORT_OPTIONS.map((option, index) => {
+            const isSelected = option.value === value;
+            return (
+              <li
+                key={option.value}
+                ref={(el) => {
+                  optionRefs.current[index] = el;
+                }}
+                role="option"
+                aria-selected={isSelected}
+                tabIndex={-1}
+                onClick={() => select(option)}
+                onMouseEnter={() => optionRefs.current[index]?.focus()}
+                className={`flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-sm outline-none transition-colors hover:bg-accent focus:bg-accent ${
+                  isSelected ? "font-semibold text-crema" : ""
+                }`}
+              >
+                <Check
+                  size={16}
+                  aria-hidden="true"
+                  className={isSelected ? "shrink-0" : "invisible shrink-0"}
+                />
+                {t(option.labelKey)}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
     </div>
   );
 }

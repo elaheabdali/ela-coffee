@@ -11,6 +11,7 @@ import { bagCount, useBag } from "@/stores/bag";
 import { useBrand } from "@/stores/brand";
 import { useMotion } from "@/stores/motion";
 import { AccountLink } from "./account/AccountLink";
+import { SectionLink } from "./SectionLink";
 import { BrandToggle } from "./BrandToggle";
 import { FlavorControls } from "./FlavorControls";
 import { LocaleSwitcher } from "./LocaleSwitcher";
@@ -24,12 +25,14 @@ import { LocaleSwitcher } from "./LocaleSwitcher";
 const BagDrawer = dynamic(() => import("./BagDrawer").then((m) => m.BagDrawer));
 const MenuDrawer = dynamic(() => import("./MenuDrawer").then((m) => m.MenuDrawer));
 
-/** Text links of the scrolled pill, in dictionary order. */
+/** Text links of the scrolled pill, in dictionary order. The hashes
+ * are homepage sections — SectionLink routes them home from other
+ * pages and keeps them same-page anchors on the homepage. */
 const SCROLLED_LINKS = [
-  { href: "#story", labelKey: "story" },
-  { href: "#menu", labelKey: "menu" },
-  { href: "#process", labelKey: "process" },
-  { href: "#origins", labelKey: "origins" },
+  { hash: "story", labelKey: "story" },
+  { hash: "menu", labelKey: "menu" },
+  { hash: "process", labelKey: "process" },
+  { hash: "origins", labelKey: "origins" },
 ] as const;
 
 /** Shop link (Phase 1): a real route, not an on-page anchor. */
@@ -136,12 +139,12 @@ export function SiteHeader() {
 
   return (
     <>
-      <a
-        href="#story"
+      <SectionLink
+        hash="story"
         className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-cream focus:px-4 focus:py-2 focus:text-espresso"
       >
         {tNav("skip")}
-      </a>
+      </SectionLink>
       <header className="fixed inset-x-0 top-0 z-50">
         {scrolled ? (
           <div className="px-3 pt-3 sm:px-6">
@@ -149,21 +152,21 @@ export function SiteHeader() {
               aria-label={tNav("main")}
               className="animate-ela-header-in mx-auto flex max-w-7xl items-center justify-between gap-4 rounded-[1.25rem] border border-cream/10 bg-espresso/80 py-2 ps-5 pe-2 text-cream shadow-[0_18px_40px_-20px_rgb(0_0_0/0.8)] backdrop-blur-xl"
             >
-              <a
-                href="#hero"
+              <SectionLink
+                hash="hero"
                 className="rounded-md font-display text-[1.625rem] font-semibold leading-none tracking-[-0.04em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-crema"
               >
                 {wordmark}
-              </a>
+              </SectionLink>
               <ul className="hidden items-center gap-1 lg:flex">
                 {SCROLLED_LINKS.map((link) => (
-                  <li key={link.href}>
-                    <a
-                      href={link.href}
+                  <li key={link.hash}>
+                    <SectionLink
+                      hash={link.hash}
                       className="rounded-full px-3.5 py-2 text-sm font-medium text-cream/70 transition-[scale,color,background-color] hover:bg-cream/[0.07] hover:text-cream active:scale-95 focus-visible:outline-2 focus-visible:outline-crema"
                     >
                       {tNav(link.labelKey)}
-                    </a>
+                    </SectionLink>
                   </li>
                 ))}
                 <li>
@@ -190,12 +193,12 @@ export function SiteHeader() {
                   className={`grid size-10 cursor-pointer place-items-center rounded-[0.85rem] border border-transparent bg-cream/[0.06] text-crema backdrop-blur-none transition-[scale,background-color] hover:bg-espresso/70 active:scale-95 ${FOCUS} sm:hidden`}
                 />
                 <LocaleSwitcher className="border border-transparent bg-cream/[0.06] backdrop-blur-none hover:bg-cream/10" />
-                <a
-                  href="#join"
+                <SectionLink
+                  hash="join"
                   className={`hidden rounded-full bg-cream px-4 py-2.5 text-sm font-semibold text-espresso transition-[scale,background-color] hover:bg-white active:scale-95 ${FOCUS} sm:inline-flex`}
                 >
                   {tNav("join")}
-                </a>
+                </SectionLink>
                 <div className="relative">
                   <button
                     type="button"
@@ -229,12 +232,12 @@ export function SiteHeader() {
             aria-label={tNav("main")}
             className="animate-ela-header-in grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 pt-4 text-cream sm:gap-3 sm:px-8 sm:pt-6"
           >
-            <a
-              href="#hero"
+            <SectionLink
+              hash="hero"
               className="justify-self-start rounded-md font-display text-[1.5rem] font-semibold leading-none tracking-[-0.04em] text-cream focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-crema sm:text-[1.75rem]"
             >
               {wordmark}
-            </a>
+            </SectionLink>
             <div className="relative">
               <FlavorControls />
             </div>
