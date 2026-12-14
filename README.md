@@ -6,7 +6,7 @@ piece. One single page, two brands (coffee `ela` / matcha `midori`)
 switched client-side, plus the features the reference does not have: cart,
 checkout/reservation with live order status, and Iranian contact channels.
 
-**Live:** [ela-coffee-yi88.vercel.app](https://ela-coffee-yi88.vercel.app)
+**Live:** [ela-coffee.netlify.app](https://ela-coffee.netlify.app)
 · **Repo:** [github.com/elaheabdali/ela-coffee](https://github.com/elaheabdali/ela-coffee)
 · **CI:** GitHub Actions — `check` (typecheck / lint / test / build /
 `pnpm audit`) + `e2e` (Playwright) — green on `master`.
@@ -152,7 +152,7 @@ variables live in the Vercel dashboard (never in git): see
 - Phase 10 (testing & debugging) — done, confirmed.
 - Phase 11 (CI/CD, GitHub, Vercel) — done, confirmed. CI green
   (run 45576282908); production live at
-  https://ela-coffee-yi88.vercel.app.
+  https://ela-coffee.netlify.app.
 - Phase 12 (docs & handover) — this phase. Includes the Kuro → Ela
   rebrand of the coffee brand (matcha `midori` unchanged); see
   `docs/fa/handover-checklist.md` §6.
